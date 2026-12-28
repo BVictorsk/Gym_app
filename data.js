@@ -369,7 +369,7 @@ const STAGES = [
   { r: 0, n: 'Hobgoblin', after: 2, hp: 160, atk: 19, gold: 55, drop: 'anel-hobgoblin' },
   { r: 0, n: 'Goblin Guerreiro', after: 2, hp: 145, atk: 17, gold: 45, drop: 'colar-guerreiro' },
   { r: 0, n: 'Rei Goblin', after: 3, hp: 230, atk: 25, gold: 110, drop: 'anel-rei-goblin' },
-  { r: 0, n: 'Homem-Galo', after: 0, hp: 75, atk: 7, gold: 25, drop: 'anel-galo' },
+  { r: 0, n: 'Frango', after: 0, hp: 75, atk: 7, gold: 25, drop: 'anel-galo' },
 ];
 // Ordem no mapa: do mais fraco ao mais forte, com o chefe no fim
 const foesOf = r => STAGES.map((s, i) => i).filter(i => STAGES[i].r === r).sort((a, b) => !!STAGES[a].chief - !!STAGES[b].chief || STAGES[a].hp - STAGES[b].hp);
