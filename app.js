@@ -130,10 +130,10 @@ const VIEW = {
 
   aventura() {
     const h = hero();
-    return `<div class="wrap"><div class="stack"><div class="row sp"><h1>Aventura</h1><span>${nf(h.gold)} de ouro</span></div><div class="row">${icon('energia', 0, 28)}<span><b>${D.fight.en} de energia</b> <span class="dim sm">na luta, e volta ${D.fight.enr} por turno. Cresce com cardio e descanso pulado.</span></span></div>${fightCard()}</div>
+    return `<div class="wrap"><div class="stack"><div class="row sp"><h1>Aventura</h1><span>${nf(h.gold)} de ouro</span></div><div class="row">${icon('energia', 0, 28)}<span><b>${D.fight.en} de energia</b> <span class="dim sm">na luta, e volta ${D.fight.enr} por turno. Cresce com cardio e descanso pulado.</span></span></div>${TEST_CHIEFS ? '<p class="sm"><b>Modo de teste:</b> os 3 chefes estão liberados.</p>' : ''}${fightCard()}</div>
     ${REGIONS.map((R, r) => { const ok = gateOk(D, r); return `<section class="map ${ok ? '' : 'shut'}"><canvas class="bg" data-scene="${R.scene}"></canvas><div class="in"><h2>${R.n}</h2>
       ${ok ? '' : `<div class="gate"><b>Esta região só abre com treino</b><div class="sm">${plural(Math.min(D.feat.prs, R.gate.prs), 'recorde', 'recordes')} de ${R.gate.prs}, ${plural(Math.min(D.feat.weeks, R.gate.weeks), 'semana', 'semanas')} na meta de ${R.gate.weeks}</div></div>`}
-      <div class="foes">${STAGES.map((s, i) => { const on = ok && stageOpen(h, i), won = stageWon(h, i); return s.r !== r ? '' : `<button class="foe ${s.chief ? 'chief' : ''} ${on ? '' : 'hid'} ${on && !won ? 'next' : ''}" data-act="stage" data-id="${i}"><canvas data-foe="${i}"></canvas><span>${s.chief ? '<small>Chefe da região</small>' : ''}${won ? '✓ ' : ''}${on ? s.n : '???'}</span></button>`; }).join('')}</div></div></section>`; }).join('')}</div>`;
+      <div class="foes">${STAGES.map((s, i) => { const on = (ok || s.chief && TEST_CHIEFS) && stageOpen(h, i), won = stageWon(h, i); return s.r !== r ? '' : `<button class="foe ${s.chief ? 'chief' : ''} ${on ? '' : 'hid'} ${on && !won ? 'next' : ''}" data-act="stage" data-id="${i}"><canvas data-foe="${i}"></canvas><span>${s.chief ? '<small>Chefe da região</small>' : ''}${won ? '✓ ' : ''}${on ? s.n : '???'}</span></button>`; }).join('')}</div></div></section>`; }).join('')}</div>`;
   },
 };
 
@@ -447,7 +447,7 @@ function endFight() {
     const piece = dropPiece(h.owned, b.stage, D.cls); if (piece) h.owned.push(piece);
     const left = stageLoot(b.stage).filter(id => !h.owned.includes(id)).length;
     body = `<h1>Vitória</h1><p>${s.n} caiu. Você ganhou ${gold} de ouro.</p>${firstWin ? prize(ITEMS[s.drop]) : ''}${piece ? prize(ITEMS[piece]) + `<p class="sm dim">${left ? `${left > 1 ? `Faltam ${left} itens` : 'Falta 1 item'} ${s.chief ? 'desta região' : 'deste monstro'}.` : `Você já tem todos os itens ${s.chief ? 'desta região' : 'deste monstro'}.`}</p>` : ''}`;
-    if (firstWin && s.chief) body += s.r < REGIONS.length - 1 ? `<p>Chefe vencido. ${gateOk(D, s.r + 1) ? `O caminho para ${REGIONS[s.r + 1].n} está livre.` : `Agora só o treino abre ${REGIONS[s.r + 1].n}.`}</p>` : '<p>Você venceu o chefe final e todas as regiões.</p>';
+    if (firstWin && s.chief) body += h.cleared < (s.r + 1) * 4 ? '<p>Chefe vencido. Os outros monstros do caminho continuam esperando por você.</p>' : s.r < REGIONS.length - 1 ? `<p>Chefe vencido. ${gateOk(D, s.r + 1) ? `O caminho para ${REGIONS[s.r + 1].n} está livre.` : `Agora só o treino abre ${REGIONS[s.r + 1].n}.`}</p>` : '<p>Você venceu o chefe final e todas as regiões.</p>';
   } else {
     const F = D.attrs, low = F.hp <= F.forca ? 'Sua vida acabou cedo. Séries longas, com 9 ou mais repetições, aumentam o HP, e uma armadura melhor segura mais dano.' : 'Faltou dano. Séries pesadas, com até 8 repetições, aumentam a Força, e uma arma mais pesada bate mais.';
     body = `<h1>Derrota</h1><p>${s.n} ficou com ${nf(b.ehp)} de ${nf(b.emax)} de vida.</p><p>${low} Defender no golpe pesado corta 70% do dano.</p>`;
@@ -644,7 +644,7 @@ const ACT = {
   buy(b) { const i = ITEMS[b.dataset.id], h = hero(); if (h.gold < i.src.gold) return; h.gold -= i.src.gold; h.owned.push(i.id); const ok = canWear(i, D.reach); if (ok) h.gear = wearItem(worn(), i.id, ui.slot); saveHero(); render(); toast(ok ? `${i.n}: comprado e em uso.` : `${i.n}: comprado. Falta status para usar.`); },
   stage(b) {
     const i = +b.dataset.id, s = STAGES[i], h = hero();
-    if (!gateOk(D, s.r)) return toast('Esta região só abre com treino.');
+    if (!gateOk(D, s.r) && !(s.chief && TEST_CHIEFS)) return toast('Esta região só abre com treino.');
     if (!stageOpen(h, i)) return toast(s.chief ? 'Vença os 4 monstros da região primeiro.' : i === h.cleared ? `Vença o chefe ${STAGES[CHIEF + s.r - 1].n} primeiro.` : 'Vença o monstro anterior primeiro.');
     const p = chanceOf(i), it = ITEMS[s.drop];
     open(`<div class="row"><canvas data-foe="${i}" class="spr foe1"></canvas><div class="grow"><h1>${s.n}</h1><p>${nf(s.hp)} de vida, ${s.atk} de ataque</p>${s.chief ? `<p class="sm">Chefe da região ${REGIONS[s.r].n}</p>` : ''}</div></div>

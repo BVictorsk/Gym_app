@@ -279,7 +279,7 @@ const gateOk = (d, r) => { const g = REGIONS[r].gate; return !g || (d.feat.prs >
 
 // Caminho: 4 monstros por região e depois o chefe, que abre a próxima. hero.cleared conta os monstros, hero.chiefs guarda os chefes vencidos
 const stageWon = (h, i) => STAGES[i].chief ? (h.chiefs || []).includes(i) : i < h.cleared;
-const stageOpen = (h, i) => stageWon(h, i) || (STAGES[i].chief ? h.cleared >= (STAGES[i].r + 1) * 4 : i === h.cleared && (!STAGES[i].r || i % 4 > 0 || stageWon(h, CHIEF + STAGES[i].r - 1)));
+const stageOpen = (h, i) => stageWon(h, i) || (STAGES[i].chief ? TEST_CHIEFS || h.cleared >= (STAGES[i].r + 1) * 4 : i === h.cleared && (!STAGES[i].r || i % 4 > 0 || stageWon(h, CHIEF + STAGES[i].r - 1)));
 
 // Fase do corpo do herói, de 0 a 4: média do desenvolvimento de todos os músculos
 const bodyAvg = d => { const v = Object.values(d.muscle); return v.reduce((s, x) => s + x, 0) / v.length; };
