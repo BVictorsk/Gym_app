@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RPG Treino</title>
+<meta name="description" content="Aplicativo de treino em estilo RPG, em português. A pessoa registra exercícios, carga, repetições e tipo de série (aquecimento, preparação, trabalho ou falha), define o descanso de cada exercício, acompanha a evolução do mês e dos últimos 3, 6 ou 12 meses em gráficos e monta fichas de A a E, vê os músculos de cada exercício e evolui um herói musculoso em pixel art com status, 14 classes, equipamentos e batalhas por turnos contra monstros. Também: diário de musculação gamificado, workout tracker RPG, gym log.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Rubik:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="demo" hidden><span>Demonstração: treinos inventados, nada é salvo.</span><button data-act="demoOff">Sair</button></div>
+<main id="view"><div class="wrap"><h1>RPG Treino</h1><p>Abrindo seu diário de treino.</p></div></main>
+<div id="rest" hidden></div>
+<nav id="tabs" aria-label="Telas"></nav>
+<dialog id="sheet"></dialog>
+<div id="fight" hidden></div>
+<div id="toast" role="status"></div>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="sculpt.js"></script>
+<script src="baked.js"></script>
+<script src="figuras.js"></script><script src="monstros.js"></script>
+<script src="sprites.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
