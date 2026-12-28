@@ -347,9 +347,9 @@ const REGIONS = [
 
 const CHIEF = 12; // posição do primeiro chefe em STAGES
 const STAGES = [
-  { r: 0, n: 'Gosma', art: 'slime', pal: ['#7ccf5a', '#3f8a3c', '#c8f08a'], hp: 56, atk: 7, gold: 20, drop: 'espada-madeira' },
-  { r: 0, n: 'Morcego', art: 'bat', pal: ['#9a6bc2', '#5c3a80', '#d1a8ee'], hp: 96, atk: 11, gold: 30, drop: 'colete' },
-  { r: 0, n: 'Goblin', art: 'goblin', pal: ['#86b84a', '#4b7a2c', '#b9e070'], hp: 268, atk: 25, gold: 40, drop: 'dente' },
+  { r: 0, n: 'Gosma', art: 'slime', pal: ['#7ccf5a', '#3f8a3c', '#c8f08a'], hp: 65, atk: 6, gold: 20, drop: 'espada-madeira' },
+  { r: 0, n: 'Morcego', art: 'bat', pal: ['#9a6bc2', '#5c3a80', '#d1a8ee'], hp: 90, atk: 9, gold: 30, drop: 'colete' },
+  { r: 0, n: 'Goblin', art: 'goblin', pal: ['#86b84a', '#4b7a2c', '#b9e070'], hp: 130, atk: 15, gold: 40, drop: 'dente' },
   { r: 0, n: 'Troll do Poente', art: 'goblin', boss: 1, pal: ['#5a93a8', '#2f5a70', '#93cdd9'], hp: 300, atk: 30, gold: 90, drop: 'machado' },
   { r: 1, n: 'Aranha das minas', art: 'spider', pal: ['#c2506a', '#7a2440', '#f08a98'], hp: 1200, atk: 61, gold: 80, drop: 'malha' },
   { r: 1, n: 'Esqueleto', art: 'skull', pal: ['#e8dcc4', '#a08f7c', '#fffaf0'], hp: 1500, atk: 67, gold: 90, drop: 'anel' },
