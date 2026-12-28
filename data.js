@@ -369,9 +369,12 @@ const STAGES = [
   { r: 0, n: 'Goblin Guerreiro', loot: 2, hp: 140, atk: 11, gold: 50, drop: 'colar-guerreiro' },
   { r: 0, n: 'Rei Goblin', loot: 3, hp: 275, atk: 20, gold: 80, drop: 'anel-rei-goblin' },
   { r: 0, n: 'Frango', chief: 1, hp: 545, atk: 40, gold: 100, drop: 'anel-galo' },
+  { r: 1, n: 'Ogro Gordo', loot: 7, hp: 4600, atk: 137, gold: 240, drop: 'anel-ogro' },
+  { r: 1, n: 'Escorpião', loot: 4, hp: 1350, atk: 64, gold: 85, drop: 'anel-escorpiao' },
+  { r: 1, n: 'Rato Treinado', sub: 1, hp: 4800, atk: 140, gold: 270, drop: 'colar-rato-treinado' },
 ];
 // Caminho de cada região. O último é o chefe, que abre a próxima região
-const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 5, 6, 7, 13], [8, 9, 10, 11, 14]];
+const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14]];
 
 const SLOTS = { cabeca: 'Cabeça', armadura: 'Peito', bracos: 'Braços', pernas: 'Pernas', arma: 'Arma', amuleto: 'Colar', anel1: 'Anel 1', anel2: 'Anel 2', anel3: 'Anel 3' };
 const RINGS = ['anel1', 'anel2', 'anel3']; // item de anel tem slot 'anel' e serve em qualquer um dos três espaços
@@ -417,6 +420,9 @@ const ITEMS = Object.fromEntries([
   ['colar-guerreiro', 'Colar de presas goblin', 'amuleto', '#e6d9b8', { forca: 1 }, { stage: 17 }],
   ['anel-hobgoblin', 'Anel de ferro bruto', 'anel', '#a08c98', { hp: 1 }, { stage: 16 }],
   ['anel-rei-goblin', 'Anel do Rei Goblin', 'anel', '#ffc94d', { forca: 1, energia: 1 }, { stage: 18 }],
+  ['anel-escorpiao', 'Anel de cristal verde', 'anel', '#4fc46a', { agilidade: 1, energia: 1 }, { stage: 21 }],
+  ['anel-ogro', 'Anel do ogro', 'anel', '#d8b898', { hp: 2 }, { stage: 20 }],
+  ['colar-rato-treinado', 'Medalhão do rato treinado', 'amuleto', '#e0b040', { forca: 2 }, { stage: 22 }],
   ['colar-rato', 'Presa do Lorde Rato', 'amuleto', '#b8b4d0', { forca: 1, hp: 2 }, { stage: 13 }],
   ['anel-gigante', 'Anel do gigante', 'anel', '#e8d0c0', { forca: 2, hp: 2 }, { stage: 14 }],
   ['colar-asa', 'Colar de asa', 'amuleto', '#9a6bc2', { agilidade: 1 }, { stage: 1 }],

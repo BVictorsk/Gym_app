@@ -102,7 +102,7 @@ input[type=checkbox]{width:28px;min-height:28px;accent-color:var(--gain);flex:no
 .map.shut canvas.bg{opacity:.35}
 .map .in{position:relative;padding:14px;display:grid;gap:14px;min-height:230px;align-content:space-between}
 .map h2{text-shadow:0 2px 0 #1c0a12,0 0 8px #1c0a12}
-.foes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 4px}
+.foes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 4px}.foes.x3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .foe{background:none;padding:6px 0 0;display:grid;justify-items:center;align-content:end;gap:4px;font-size:14px;line-height:1.2}
 .foe canvas{--u:.75px;margin-inline:-20px}
 .foe span{background:#1c0a12e6;border-radius:4px;padding:4px 1px;width:100%;min-height:42px;display:grid;place-content:center}
