@@ -364,7 +364,15 @@ const STAGES = [
   { r: 0, n: 'Harpia de Fogo', chief: 1, hp: 800, atk: 43, gold: 150, drop: 'anel-harpia' },
   { r: 1, n: 'Lorde Rato', chief: 1, hp: 5000, atk: 143, gold: 320, drop: 'colar-rato' },
   { r: 2, n: 'Gigante de Cinzas', chief: 1, hp: 27000, atk: 365, gold: 1000, drop: 'anel-gigante' },
+  // Opcionais: não travam o caminho. Cada um abre quando o monstro "after" cai, e dá as peças de set daquele monstro
+  { r: 0, n: 'Ladrão Encapuzado', after: 1, hp: 110, atk: 12, gold: 35, drop: 'anel-ladrao' },
+  { r: 0, n: 'Hobgoblin', after: 2, hp: 160, atk: 19, gold: 55, drop: 'anel-hobgoblin' },
+  { r: 0, n: 'Goblin Guerreiro', after: 2, hp: 145, atk: 17, gold: 45, drop: 'colar-guerreiro' },
+  { r: 0, n: 'Rei Goblin', after: 3, hp: 230, atk: 25, gold: 110, drop: 'anel-rei-goblin' },
+  { r: 0, n: 'Homem-Galo', after: 0, hp: 75, atk: 7, gold: 25, drop: 'anel-galo' },
 ];
+// Ordem no mapa: do mais fraco ao mais forte, com o chefe no fim
+const foesOf = r => STAGES.map((s, i) => i).filter(i => STAGES[i].r === r).sort((a, b) => !!STAGES[a].chief - !!STAGES[b].chief || STAGES[a].hp - STAGES[b].hp);
 
 const SLOTS = { cabeca: 'Cabeça', armadura: 'Peito', bracos: 'Braços', pernas: 'Pernas', arma: 'Arma', amuleto: 'Colar', anel1: 'Anel 1', anel2: 'Anel 2', anel3: 'Anel 3' };
 const RINGS = ['anel1', 'anel2', 'anel3']; // item de anel tem slot 'anel' e serve em qualquer um dos três espaços
@@ -405,6 +413,11 @@ const ITEMS = Object.fromEntries([
   ['anel-sombrio', 'Anel sombrio', 'anel', '#a07ce0', { agilidade: 1, energia: 1 }, { stage: 9 }],
   ['anel-dragao', 'Anel do dragão', 'anel', '#e0503c', { forca: 1, hp: 1 }, { stage: 11 }],
   ['anel-harpia', 'Anel da harpia', 'anel', '#ff9a3c', { agilidade: 2 }, { stage: 12 }],
+  ['anel-galo', 'Anel da crista', 'anel', '#e8453c', { energia: 1 }, { stage: 19 }],
+  ['anel-ladrao', 'Anel do ladrão', 'anel', '#8d8794', { agilidade: 1 }, { stage: 15 }],
+  ['colar-guerreiro', 'Colar de presas goblin', 'amuleto', '#e6d9b8', { forca: 1 }, { stage: 17 }],
+  ['anel-hobgoblin', 'Anel de ferro bruto', 'anel', '#a08c98', { hp: 1 }, { stage: 16 }],
+  ['anel-rei-goblin', 'Anel do Rei Goblin', 'anel', '#ffc94d', { forca: 1, energia: 1 }, { stage: 18 }],
   ['colar-rato', 'Presa do Lorde Rato', 'amuleto', '#b8b4d0', { forca: 1, hp: 2 }, { stage: 13 }],
   ['anel-gigante', 'Anel do gigante', 'anel', '#e8d0c0', { forca: 2, hp: 2 }, { stage: 14 }],
   ['colar-asa', 'Colar de asa', 'amuleto', '#9a6bc2', { agilidade: 1 }, { stage: 1 }],

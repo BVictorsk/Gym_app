@@ -278,7 +278,7 @@ function ranksOf(d, hero) {
 const gateOk = (d, r) => { const g = REGIONS[r].gate; return TEST_OPEN || !g || (d.feat.prs >= g.prs && d.feat.weeks >= g.weeks); };
 
 // Caminho: 4 monstros por região e depois o chefe, que abre a próxima. hero.cleared conta os monstros, hero.chiefs guarda os chefes vencidos
-// e hero.won, os monstros vencidos fora da ordem, no modo de teste
+// e hero.won, os opcionais vencidos e, no modo de teste, os vencidos fora da ordem
 const stageWon = (h, i) => STAGES[i].chief ? (h.chiefs || []).includes(i) : i < h.cleared || (h.won || []).includes(i);
 function winStage(h, i) {
   if (STAGES[i].chief) { h.chiefs = [...new Set([...h.chiefs || [], i])]; return; }
@@ -291,7 +291,7 @@ function joinWon(h) {
   h.won = (h.won || []).filter(x => x > h.cleared);
   return h;
 }
-const stageOpen = (h, i) => TEST_OPEN || stageWon(h, i) || (STAGES[i].chief ? h.cleared >= (STAGES[i].r + 1) * 4 : i === h.cleared && (!STAGES[i].r || i % 4 > 0 || stageWon(h, CHIEF + STAGES[i].r - 1)));
+const stageOpen = (h, i) => TEST_OPEN || stageWon(h, i) || (STAGES[i].after !== undefined ? stageWon(h, STAGES[i].after) : STAGES[i].chief ? h.cleared >= (STAGES[i].r + 1) * 4 : i === h.cleared && (!STAGES[i].r || i % 4 > 0 || stageWon(h, CHIEF + STAGES[i].r - 1)));
 
 // Fase do corpo do herói, de 0 a 4: média do desenvolvimento de todos os músculos
 const bodyAvg = d => { const v = Object.values(d.muscle); return v.reduce((s, x) => s + x, 0) / v.length; };
@@ -330,7 +330,7 @@ const fullGear = g => Object.fromEntries(Object.keys(SLOTS).map(s => [s, g[s] ||
 const setPieces = c => SET_SLOTS.map(s => `${c}-${s}`);
 const stageSets = i => Object.keys(SETS).filter(c => SETS[c].stage === i);
 // O chefe pode dar qualquer item que falta da região dele
-const stageLoot = i => Object.values(ITEMS).filter(x => x.id !== STAGES[i].drop && (STAGES[i].chief ? STAGES[x.src.stage]?.r === STAGES[i].r : x.src.stage === i)).map(x => x.id);
+const stageLoot = i => Object.values(ITEMS).filter(x => x.id !== STAGES[i].drop && (STAGES[i].chief ? STAGES[x.src.stage]?.r === STAGES[i].r : x.src.stage === i || x.set && x.src.stage === STAGES[i].after)).map(x => x.id);
 function dropPiece(owned, stage, cls, rnd = Math.random) {
   const all = stageLoot(stage).filter(id => !owned.includes(id)), miss = all.filter(id => ITEMS[id].set), gems = all.filter(id => !ITEMS[id].set);
   if (gems.length && (!miss.length || rnd() < .25)) return gems[Math.floor(rnd() * gems.length)];

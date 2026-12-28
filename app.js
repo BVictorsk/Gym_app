@@ -133,7 +133,7 @@ const VIEW = {
     return `<div class="wrap"><div class="stack"><div class="row sp"><h1>Aventura</h1><span>${nf(h.gold)} de ouro</span></div><div class="row">${icon('energia', 0, 28)}<span><b>${D.fight.en} de energia</b> <span class="dim sm">na luta, e volta ${D.fight.enr} por turno. Cresce com cardio e descanso pulado.</span></span></div>${TEST_OPEN ? '<p class="sm"><b>Modo de teste:</b> todos os monstros e chefes estão liberados.</p>' : ''}${fightCard()}</div>
     ${REGIONS.map((R, r) => { const ok = gateOk(D, r); return `<section class="map ${ok ? '' : 'shut'}"><canvas class="bg" data-scene="${R.scene}"></canvas><div class="in"><h2>${R.n}</h2>
       ${ok ? '' : `<div class="gate"><b>Esta região só abre com treino</b><div class="sm">${plural(Math.min(D.feat.prs, R.gate.prs), 'recorde', 'recordes')} de ${R.gate.prs}, ${plural(Math.min(D.feat.weeks, R.gate.weeks), 'semana', 'semanas')} na meta de ${R.gate.weeks}</div></div>`}
-      <div class="foes">${STAGES.map((s, i) => { const on = ok && stageOpen(h, i), won = stageWon(h, i), next = TEST_OPEN ? i === nextFoe() : on && !won; return s.r !== r ? '' : `<button class="foe ${s.chief ? 'chief' : ''} ${on ? '' : 'hid'} ${next ? 'next' : ''}" data-act="stage" data-id="${i}"><canvas data-foe="${i}"></canvas><span>${s.chief ? '<small>Chefe da região</small>' : ''}${won ? '✓ ' : ''}${on ? s.n : '???'}</span></button>`; }).join('')}</div></div></section>`; }).join('')}</div>`;
+      <div class="foes ${foesOf(r).length > 6 ? 'x3' : ''}">${foesOf(r).map(i => { const s = STAGES[i], on = ok && stageOpen(h, i), won = stageWon(h, i), next = TEST_OPEN ? i === nextFoe() : on && !won; return `<button class="foe ${s.chief ? 'chief' : ''} ${on ? '' : 'hid'} ${next ? 'next' : ''}" data-act="stage" data-id="${i}"><canvas data-foe="${i}"></canvas><span>${s.chief ? '<small>Chefe da região</small>' : ''}${won ? '✓ ' : ''}${on ? s.n : '???'}</span></button>`; }).join('')}</div></div></section>`; }).join('')}</div>`;
   },
 };
 
@@ -648,14 +648,14 @@ const ACT = {
   stage(b) {
     const i = +b.dataset.id, s = STAGES[i], h = hero();
     if (!gateOk(D, s.r)) return toast('Esta região só abre com treino.');
-    if (!stageOpen(h, i)) return toast(s.chief ? 'Vença os 4 monstros da região primeiro.' : i === h.cleared ? `Vença o chefe ${STAGES[CHIEF + s.r - 1].n} primeiro.` : 'Vença o monstro anterior primeiro.');
+    if (!stageOpen(h, i)) return toast(s.chief ? `Vença ${STAGES[s.r * 4 + 3].n} primeiro.` : s.after !== undefined ? `Vença ${STAGES[s.after].n} primeiro.` : i === h.cleared ? `Vença o chefe ${STAGES[CHIEF + s.r - 1].n} primeiro.` : 'Vença o monstro anterior primeiro.');
     const p = chanceOf(i), it = ITEMS[s.drop];
     open(`<div class="row"><canvas data-foe="${i}" class="spr foe1"></canvas><div class="grow"><h1>${s.n}</h1><p>${nf(s.hp)} de vida, ${s.atk} de ataque</p>${s.chief ? `<p class="sm">Chefe da região ${REGIONS[s.r].n}</p>` : ''}</div></div>
       <div><div class="row sp sm"><span>Sua chance de vencer</span><span>${chanceWord(p)}, ${Math.round(p * 100)}%</span></div><div class="bar"><i style="width:${p * 100}%;background:${p > .4 ? 'var(--gain)' : 'var(--hot)'}"></i></div></div>
       ${p < .4 ? '<p class="sm dim">Treine para subir status, aprenda habilidades ou troque classe e equipamento.</p>' : ''}
       ${D.states.length ? `<p class="sm">Estados ajudando: ${D.states.map(s => STATES[s.k].n).join(', ')}.</p>` : ''}
       ${!stageWon(h, i) ? `<div class="item">${itemPic(it)}<div><b>${it.n}</b><div class="sm">${itemText(it)}</div>${reqText(it)}</div><span class="sm dim">Prêmio</span></div>` : `<p class="sm">Já vencido. Lutar de novo rende ${Math.round(s.gold * .4)} de ouro.</p>`}
-      ${stageSets(i).map(c => { const P = setPieces(c); return `<div><p class="sm">Set ${CLASSES[c].n}: ${P.filter(x => D.owned.includes(x)).length} de 5. Cada vitória dá um item que falta.</p><div class="setrow5">${P.map(x => `<span class="${D.owned.includes(x) ? 'on' : ''}" title="${ITEMS[x].n}">${itemPic(ITEMS[x])}</span>`).join('')}</div></div>`; }).join('')}
+      ${stageSets(s.after ?? i).map(c => { const P = setPieces(c); return `<div><p class="sm">Set ${CLASSES[c].n}: ${P.filter(x => D.owned.includes(x)).length} de 5. Cada vitória dá um item que falta.</p><div class="setrow5">${P.map(x => `<span class="${D.owned.includes(x) ? 'on' : ''}" title="${ITEMS[x].n}">${itemPic(ITEMS[x])}</span>`).join('')}</div></div>`; }).join('')}
       ${(g => g.length ? `<div><p class="sm">Também pode dar:</p>${g.map(x => `<div class="item">${itemPic(ITEMS[x])}<div><b>${ITEMS[x].n}</b><div class="sm">${itemText(ITEMS[x])}</div></div>${D.owned.includes(x) ? '<span class="sm dim">Já é seu</span>' : ''}</div>`).join('')}</div>` : '')(s.chief ? [] : stageLoot(i).filter(x => !ITEMS[x].set))}
       ${s.chief ? '<p class="sm">Cada vitória também dá um item que falta desta região.</p>' : ''}
       <button class="go" data-act="fight" data-id="${i}" >Lutar</button><button data-act="close">Voltar</button>`);
