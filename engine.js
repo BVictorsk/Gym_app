@@ -355,9 +355,11 @@ const canUse = (b, s) => !!s && s.ok && b.en >= s.en;
 function battleTurn(b, act, rnd = Math.random) {
   const ev = [], f = b.f, S = f.skills.find(s => s.id === act);
   if (S && !canUse(b, S)) return ev;
+  const foe = STAGES[b.stage], hold = 1 - armorCut(foe.def || 0);
   const hit = (m, tag) => {
+    if (foe.dodge && rnd() * 100 < foe.dodge) { ev.push({ k: 'miss', tag }); return; }
     const crit = rnd() * 100 < f.crit;
-    const v = Math.max(1, Math.round(f.atk * m * (crit ? 1.8 : 1) * (b.vul ? 1.25 : 1) * (0.9 + rnd() * 0.2)));
+    const v = Math.max(1, Math.round(f.atk * m * (crit ? 1.8 : 1) * (b.vul ? 1.25 : 1) * hold * (0.9 + rnd() * 0.2)));
     b.ehp = Math.max(0, b.ehp - v);
     ev.push({ k: 'hit', v, crit, tag, ehp: b.ehp });
   };

@@ -409,7 +409,7 @@ addEventListener('pointermove', tipAt); addEventListener('pointerdown', tipAt);
 function drawFight() {
   const b = battle, s = STAGES[b.stage], sk = b.f.skills;
   $('#fight').innerHTML = `<div class="scene"><canvas class="bg" data-scene="${REGIONS[s.r].scene}"></canvas>
-    <div class="life"><div><b>${esc(hero().name || 'Aventureiro')}</b><div class="bar"><i id="hp" style="background:var(--gain)"></i></div><span id="hpt"></span><div class="bar thin"><i id="en" style="background:#b79bff"></i></div><span id="ent"></span></div><div><b>${s.n}</b><div class="bar"><i id="ehp" style="background:var(--hot)"></i></div><span id="ehpt"></span></div></div>
+    <div class="life"><div><b>${esc(hero().name || 'Aventureiro')}</b><div class="bar"><i id="hp" style="background:var(--gain)"></i></div><span id="hpt"></span><div class="bar thin"><i id="en" style="background:#b79bff"></i></div><span id="ent"></span></div><div><b>${s.n}</b><div class="bar"><i id="ehp" style="background:var(--hot)"></i></div><span id="ehpt"></span>${s.def ? `<span>Defesa ${s.def}</span><span>Esquiva ${s.dodge}%</span>` : ''}</div></div>
     <div class="f me" id="me"><canvas data-hero></canvas></div><div class="f it ${s.boss ? 'boss' : ''}" id="it"><canvas data-foe="${b.stage}"></canvas><b class="alert" aria-hidden="true">!</b></div></div>
     <div class="cmd"><p class="say" id="say" aria-live="polite"></p><div class="acts"><button data-act="b" data-id="atk" style="background:var(--hot);color:var(--hot-ink)">Atacar</button><button data-act="b" data-id="def">Defender</button></div><div class="acts sk">${sk.map(s => `<button data-act="b" data-id="${s.id}">${icon(s.id === 'classe' ? 'aventura' : s.id, ATTR_COLOR[s.a] || '#ffc94d', 28)}<span>${s.n}<small>${s.ok ? `${s.en} de energia` : `${ATTRS[s.a].n} baixa`}</small></span></button>`).join('')}</div><button class="ghost" data-act="flee" data-ask="Fugir da luta?">Fugir</button></div>`;
   $('#fight').hidden = false; paint(); bars(b); cmd();
@@ -430,6 +430,7 @@ async function turn(act) {
   let first = true;
   for (const e of ev) {
     if (e.k === 'hit') { if (first || e.tag === 'dbl') anim('#me', 'jab'); first = false; anim('#it', 'ouch'); pop('#it', (e.crit ? 'Crítico ' : '') + e.v, e.crit ? '#ffc94d' : '#fff1e4'); if (e.tag !== 'spec') say(e.tag === 'dbl' ? 'Golpe duplo!' : 'Você atacou.'); v.ehp = e.ehp; }
+    if (e.k === 'miss') { if (first || e.tag === 'dbl') anim('#me', 'jab'); first = false; pop('#it', 'Esquivou', '#fff1e4'); say(`${name} esquivou do seu golpe.`); }
     if (e.k === 'skill') { pop('#me', e.n, '#d9c8ff'); say(`${e.n}!`); v.en = e.en; }
     if (e.k === 'guard') { pop('#me', 'Guarda', '#fff1e4'); say('Você se protege.'); }
     if (e.k === 'stun') { pop('#it', 'Atordoado', '#b79bff'); say(`${name} perdeu o turno.`); }
@@ -437,7 +438,7 @@ async function turn(act) {
     if (e.k === 'hurt') { anim('#it', 'jab'); anim('#me', 'ouch'); pop('#me', '−' + e.v, '#ff8a70'); if (e.heavy) anim('#fight .scene', 'quake'); say(e.heavy ? `${name} acerta um golpe pesado.` : `${name} atacou.`); v.hp = e.hp; }
     if (e.k === 'heal') { pop('#me', '+' + e.v, '#4fd8c4'); v.hp = e.hp; }
     bars(v);
-    await wait(e.k === 'hit' && e.tag === 'spec' ? (ev.length > 7 ? 200 : 380) : e.k === 'heal' ? 300 : 560);
+    await wait((e.k === 'hit' || e.k === 'miss') && e.tag === 'spec' ? (ev.length > 7 ? 200 : 380) : e.k === 'heal' ? 300 : 560);
     if (battle !== b) { playing = false; return; }
   }
   playing = false;
@@ -677,7 +678,7 @@ const ACT = {
     if (!gateOk(D, s.r)) return toast('Esta região só abre com treino.');
     if (!stageOpen(h, i)) return toast(`Vença ${STAGES[prevStage(i)].n} primeiro.`);
     const p = chanceOf(i), it = ITEMS[s.drop];
-    open(`<div class="row"><canvas data-foe="${i}" class="spr foe1"></canvas><div class="grow"><h1>${s.n}</h1><p>${nf(s.hp)} de vida, ${s.atk} de ataque</p>${bossName(s) ? `<p class="sm">${bossName(s)}${s.tag ? ',' : ''} ${REGIONS[s.r].n}</p>` : ''}</div></div>
+    open(`<div class="row"><canvas data-foe="${i}" class="spr foe1"></canvas><div class="grow"><h1>${s.n}</h1><p>${nf(s.hp)} de vida, ${s.atk} de ataque</p>${s.def ? `<p>${s.def} de defesa, ${s.dodge}% de esquiva</p><p class="sm dim">A defesa segura ${Math.round(armorCut(s.def) * 100)}% do seu dano.</p>` : ''}${bossName(s) ? `<p class="sm">${bossName(s)}${s.tag ? ',' : ''} ${REGIONS[s.r].n}</p>` : ''}</div></div>
       <div><div class="row sp sm"><span>Sua chance de vencer</span><span>${chanceWord(p)}, ${Math.round(p * 100)}%</span></div><div class="bar"><i style="width:${p * 100}%;background:${p > .4 ? 'var(--gain)' : 'var(--hot)'}"></i></div></div>
       ${p < .4 ? '<p class="sm dim">Treine para subir status, aprenda habilidades ou troque classe e equipamento.</p>' : ''}
       ${D.states.length ? `<p class="sm">Estados ajudando: ${D.states.map(s => STATES[s.k].n).join(', ')}.</p>` : ''}

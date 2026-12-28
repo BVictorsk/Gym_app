@@ -377,11 +377,11 @@ const STAGES = [
   { r: 3, n: 'Mutante Carmesim', loot: 10, hp: 20000, atk: 350, gold: 400, drop: 'anel-carmesim' },
   { r: 3, n: 'Colosso Tóxico', sub: 1, loot: 11, hp: 30000, atk: 400, gold: 900, drop: 'colar-ampola' },
   { r: 3, n: 'Mentzer', chief: 1, loot: 11, hp: 45000, atk: 450, gold: 1500, drop: 'anel-mentzer' },
-  // tag = título próprio no lugar de Subchefe ou Chefe
-  { r: 4, n: 'Sergius', sub: 1, tag: '1ª lenda', loot: 10, hp: 55000, atk: 480, gold: 1800, drop: 'anel-sergius' },
-  { r: 4, n: 'Engelbrecht', sub: 1, tag: '2ª lenda', loot: 11, hp: 67000, atk: 520, gold: 2200, drop: 'colar-engelbrecht' },
-  { r: 4, n: 'Ronnie', sub: 1, tag: '3ª lenda', loot: 10, hp: 82000, atk: 560, gold: 2800, drop: 'anel-ronnie' },
-  { r: 4, n: 'A.R.N.O.L.D', chief: 1, tag: '4ª lenda', loot: 11, hp: 95000, atk: 600, gold: 4000, drop: 'colar-arnold' },
+  // tag = título próprio no lugar de Subchefe ou Chefe. def segura parte do dano, na mesma conta da armadura do herói; dodge = % de chance de esquivar de cada golpe
+  { r: 4, n: 'Sergius', sub: 1, tag: '1ª lenda', loot: 10, hp: 55000, atk: 480, def: 10, dodge: 10, gold: 1800, drop: 'anel-sergius' },
+  { r: 4, n: 'Engelbrecht', sub: 1, tag: '2ª lenda', loot: 11, hp: 67000, atk: 520, def: 10, dodge: 12, gold: 2200, drop: 'colar-engelbrecht' },
+  { r: 4, n: 'Ronnie', sub: 1, tag: '3ª lenda', loot: 10, hp: 82000, atk: 560, def: 20, dodge: 5, gold: 2800, drop: 'anel-ronnie' },
+  { r: 4, n: 'A.R.N.O.L.D', chief: 1, tag: '4ª lenda', loot: 11, hp: 95000, atk: 600, def: 20, dodge: 8, gold: 4000, drop: 'colar-arnold' },
 ];
 // Caminho de cada região. O último é o chefe, que abre a próxima região
 const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], [23, 24, 25], [26, 27, 28, 29]];
