@@ -4,7 +4,7 @@
 // perks: nível do status (só treino) e o bônus liberado
 const ATTRS = {
   hp: { n: 'HP', d: 'Aumenta a vida e a defesa das armaduras. Cresce com séries de 9 ou mais repetições, core e isometria.', perks: [[10, 'hp', 6], [15, 'def', 4], [20, 'hp', 10], [28, 'def', 6], [38, 'hp', 15]] },
-  forca: { n: 'Força', d: 'Aumenta o dano e libera equipamento pesado. Cresce com carga alta, até 8 repetições.', perks: [[10, 'dmg', 5], [15, 'crit', 5], [20, 'dmg', 10], [28, 'spec', 15], [38, 'dmg', 15]] },
+  forca: { n: 'Força', d: 'Aumenta o dano das armas e dos golpes. Cresce com carga alta, até 8 repetições.', perks: [[10, 'dmg', 5], [15, 'crit', 5], [20, 'dmg', 10], [28, 'spec', 15], [38, 'dmg', 15]] },
   agilidade: { n: 'Agilidade', d: 'Dá esquiva e golpe duplo. Cresce com saltos, movimentos explosivos, treinos com descanso de até 90 s e um pouco com cardio. Equipamento pesado diminui.', perks: [[10, 'dodge', 3], [15, 'crit', 4], [20, 'dodge', 5], [28, 'dmg', 10], [38, 'crit', 8]] },
   energia: { n: 'Energia', d: 'Paga os golpes especiais. Quanto maior, mais energia você tem na luta e mais rápido ela volta. Cresce com cardio e quando você pula o descanso.', perks: [[10, 'regen', 2], [15, 'en', 15], [20, 'spec', 12], [28, 'regen', 4], [38, 'en', 30]] },
 };
@@ -17,6 +17,23 @@ const MUSCLES = {
   peito: 'Peito', ombro: 'Ombros', trapezio: 'Trapézio', dorsal: 'Costas (dorsal)', lombar: 'Lombar', biceps: 'Bíceps', triceps: 'Tríceps', antebraco: 'Antebraço',
   abdomen: 'Abdômen', obliquos: 'Oblíquos', quadriceps: 'Quadríceps', posterior: 'Posterior de coxa', gluteo: 'Glúteos', adutores: 'Adutores', panturrilha: 'Panturrilha',
 };
+// ---------- Volume e nível de músculo ----------
+// Volume = repetições x peso. VOL_PCT dele vira pontos, divididos entre os músculos do exercício: principal pesa 1, apoio pesa SUP.
+// Sem carga, o peso é uma parte do peso do corpo (BW_PART). Tempo não entra no volume em kg, mas treina o músculo: 3 s parado valem 1 repetição, 1 min de cardio vale CARDIO_KG
+const VOL_PCT = .01, SUP = .4, BW_DEFAULT = 70, CARDIO_KG = 40;
+const BW_PART = { agachamento: .7, legpress: .6, posterior: .5, gluteo: .5, flexao: .65, desenvolvimento: .7, barrafixa: 1, remada: .6, lombar: .4, paralelas: .9, antebraco: .6, prancha: .4, abdominal: .35, burpee: .6, 'barra-assistida': .6, 'triceps-banco': .5, pistol: .85 };
+// need = pontos por degrau. Pernas movem muito mais carga que braços, por isso cada músculo tem a sua régua
+const NEED = { peito: .17, ombro: .29, trapezio: .25, dorsal: .31, lombar: .21, biceps: .23, triceps: .32, antebraco: .15, abdomen: .28, obliquos: .2, quadriceps: .65, posterior: .25, gluteo: .65, adutores: .23, panturrilha: .4 };
+// O nível do grupo é a média dos músculos dele. É o que libera equipamento
+const MGROUPS = {
+  ombros: { n: 'Ombros', m: ['ombro', 'trapezio'] },
+  tronco: { n: 'Tronco', m: ['peito', 'dorsal', 'abdomen', 'lombar'] },
+  bracos: { n: 'Braços', m: ['biceps', 'triceps', 'antebraco'] },
+  core: { n: 'Core', m: ['abdomen', 'obliquos', 'lombar'] },
+  pernas: { n: 'Pernas', m: ['quadriceps', 'posterior', 'gluteo', 'adutores', 'panturrilha'] },
+};
+const SLOT_GROUP = { cabeca: 'ombros', armadura: 'tronco', bracos: 'bracos', pernas: 'pernas', arma: 'bracos', escudo: 'ombros', cinturao: 'core' };
+
 const BACK_SIDE = ['trapezio', 'dorsal', 'lombar', 'triceps', 'posterior', 'gluteo'];
 
 // Padrões de movimento: g grupo, a status principal, b status secundário (sem b, depende das repetições),
@@ -386,30 +403,50 @@ const STAGES = [
 // Caminho de cada região. O último é o chefe, que abre a próxima região
 const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], [23, 24, 25], [26, 27, 28, 29]];
 
-const SLOTS = { cabeca: 'Cabeça', armadura: 'Peito', bracos: 'Braços', pernas: 'Pernas', arma: 'Arma', amuleto: 'Colar', anel1: 'Anel 1', anel2: 'Anel 2', anel3: 'Anel 3' };
+const SLOTS = { cabeca: 'Cabeça', armadura: 'Peito', bracos: 'Braços', pernas: 'Pernas', arma: 'Arma', escudo: 'Escudo', cinturao: 'Cinturão', amuleto: 'Colar', anel1: 'Anel 1', anel2: 'Anel 2', anel3: 'Anel 3' };
 const RINGS = ['anel1', 'anel2', 'anel3']; // item de anel tem slot 'anel' e serve em qualquer um dos três espaços
-// Equipamento. Quanto mais pesado, mais dano ou defesa, mais status mínimo (req) e mais Agilidade perdida (peso).
+// Equipamento. Quanto mais pesado, mais dano ou defesa, mais nível de músculo (lv) e mais Agilidade perdida (peso).
 // Arma: dmg = [base, % do status "by"]. Armadura: def = [base, % do HP]. A espada mais simples dá 3 + 10% da Força; o peitoral mais simples, 10 + 10% do HP.
 // Anel e colar somam status (st). src: stage = cai de monstro; gold = loja; feat = só se conquista treinando
 const ARMOR_BY = 'hp'; // status que aumenta a defesa das armaduras
-const mkWeapon = (dmg, pct, by, peso, req) => ({ dmg: [dmg, pct], by, peso, req });
-const mkArmor = (def, pct, peso, req) => ({ def: [def, pct], peso, req });
+const mkWeapon = (dmg, pct, by, peso, lv) => ({ dmg: [dmg, pct], by, peso, lv });
+const mkArmor = (def, pct, peso, lv) => ({ def: [def, pct], peso, lv });
+// lv = nível pedido do grupo muscular que carrega a peça (SLOT_GROUP). Anel e colar não pedem nada
+const needOf = (slot, { lv, ...p }) => ({ ...p, req: lv ? { [SLOT_GROUP[slot]]: lv } : {} });
 const ITEMS = Object.fromEntries([
-  ['espada-madeira', 'Espada de madeira', 'arma', '#b88050', mkWeapon(3, 10, 'forca', 0, {}), { stage: 0 }],
-  ['clava', 'Clava de treino', 'arma', '#a87860', mkWeapon(5, 14, 'forca', 1, { forca: 8 }), { gold: 60 }],
-  ['sabre', 'Sabre leve', 'arma', '#e8e0f0', mkWeapon(6, 30, 'agilidade', 0, { agilidade: 9 }), { gold: 260 }],
-  ['machado', 'Machado do Troll', 'arma', '#8fc4d0', mkWeapon(12, 25, 'forca', 2, { forca: 15 }), { stage: 3 }],
-  ['lamina-recorde', 'Lâmina dos Recordes', 'arma', '#ff5c7a', mkWeapon(14, 28, 'forca', 1, { forca: 18 }), { feat: 'prs', v: 30 }],
-  ['martelo', 'Martelo de cristal', 'arma', '#6fe0d4', mkWeapon(18, 36, 'forca', 4, { forca: 20 }), { stage: 6 }],
-  ['lamina-sombria', 'Lâmina sombria', 'arma', '#b090e0', mkWeapon(20, 35, 'forca', 1, { forca: 22, agilidade: 13 }), { stage: 9 }],
-  ['excalibur', 'Presa do Dragão', 'arma', '#ffd060', mkWeapon(34, 55, 'forca', 4, { forca: 32 }), { stage: 11 }],
-  ['colete', 'Colete de couro', 'armadura', '#a8643c', mkArmor(10, 10, 0, {}), { stage: 1 }],
-  ['malha', 'Malha das minas', 'armadura', '#90a0b0', mkArmor(18, 20, 2, { forca: 12 }), { stage: 4 }],
-  ['manto', 'Manto do Constante', 'armadura', '#3fae9c', mkArmor(15, 12, 0, { energia: 12 }), { feat: 'weeks', v: 4 }],
-  ['placa', 'Placa vulcânica', 'armadura', '#d86040', mkArmor(34, 35, 4, { forca: 24 }), { stage: 8 }],
-  ['armadura-tita', 'Armadura do Titã', 'armadura', '#f0c860', mkArmor(42, 42, 5, { forca: 27 }), { feat: 'weeks', v: 12 }],
-  ['coroa', 'Coroa rachada', 'cabeca', '#f0c050', mkArmor(8, 8, 0, { energia: 14 }), { stage: 7 }],
-  ['botas', 'Botas do Vento', 'pernas', '#5fd8d0', { ...mkArmor(6, 5, 0, { agilidade: 11 }), st: { agilidade: 2 } }, { gold: 700 }],
+  ['espada-madeira', 'Espada de madeira', 'arma', '#b88050', mkWeapon(3, 10, 'forca', 0, 0), { stage: 0 }],
+  ['clava', 'Clava de treino', 'arma', '#a87860', mkWeapon(5, 14, 'forca', 1, 8), { gold: 60 }],
+  ['sabre', 'Sabre leve', 'arma', '#e8e0f0', mkWeapon(6, 30, 'agilidade', 0, 9), { gold: 260 }],
+  ['machado', 'Machado do Troll', 'arma', '#8fc4d0', mkWeapon(12, 25, 'forca', 2, 15), { stage: 3 }],
+  ['lamina-recorde', 'Lâmina dos Recordes', 'arma', '#ff5c7a', mkWeapon(14, 28, 'forca', 1, 18), { feat: 'prs', v: 30 }],
+  ['martelo', 'Martelo de cristal', 'arma', '#6fe0d4', mkWeapon(18, 36, 'forca', 4, 20), { stage: 6 }],
+  ['lamina-sombria', 'Lâmina sombria', 'arma', '#b090e0', mkWeapon(20, 35, 'forca', 1, 22), { stage: 9 }],
+  ['excalibur', 'Presa do Dragão', 'arma', '#ffd060', mkWeapon(34, 55, 'forca', 4, 32), { stage: 11 }],
+  ['colete', 'Colete de couro', 'armadura', '#a8643c', mkArmor(10, 10, 0, 0), { stage: 1 }],
+  ['malha', 'Malha das minas', 'armadura', '#90a0b0', mkArmor(18, 20, 2, 12), { stage: 4 }],
+  ['manto', 'Manto do Constante', 'armadura', '#3fae9c', mkArmor(15, 12, 0, 12), { feat: 'weeks', v: 4 }],
+  ['placa', 'Placa vulcânica', 'armadura', '#d86040', mkArmor(34, 35, 4, 24), { stage: 8 }],
+  ['armadura-tita', 'Armadura do Titã', 'armadura', '#f0c860', mkArmor(42, 42, 5, 27), { feat: 'weeks', v: 12 }],
+  ['coroa', 'Coroa rachada', 'cabeca', '#f0c050', mkArmor(8, 8, 0, 14), { stage: 7 }],
+  ['botas', 'Botas do Vento', 'pernas', '#5fd8d0', { ...mkArmor(6, 5, 0, 11), st: { agilidade: 2 } }, { gold: 700 }],
+  ['escudo-madeira', 'Escudo de tábuas', 'escudo', '#b88050', mkArmor(4, 4, 0, 5), { gold: 90 }],
+  ['escudo-goblin', 'Broquel goblin', 'escudo', '#86b84a', mkArmor(7, 6, 0, 9), { stage: 17 }],
+  ['escudo-osso', 'Escudo do esqueleto', 'escudo', '#e8dcc4', mkArmor(11, 10, 1, 16), { stage: 5 }],
+  ['escudo-cristal', 'Escudo de cristal', 'escudo', '#6fe0d4', mkArmor(15, 14, 2, 20), { stage: 6 }],
+  ['escudo-sombrio', 'Escudo sombrio', 'escudo', '#7a5ca8', mkArmor(20, 18, 2, 25), { stage: 9 }],
+  ['escudo-dragao', 'Escudo de escamas', 'escudo', '#e0503c', mkArmor(26, 24, 3, 31), { stage: 11 }],
+  ['escudo-mutante', 'Escudo do reator', 'escudo', '#8fe03c', mkArmor(32, 28, 3, 38), { stage: 24 }],
+  ['escudo-lenda', 'Escudo das lendas', 'escudo', '#ffe08a', mkArmor(42, 38, 4, 46), { stage: 26 }],
+  ['cinto-couro', 'Cinturão de couro', 'cinturao', '#a8643c', mkArmor(2, 3, 0, 4), { gold: 50 }],
+  ['cinto-treino', 'Cinturão de levantamento', 'cinturao', '#c0303c', { ...mkArmor(3, 3, 0, 8), st: { forca: 1 } }, { feat: 'days', v: 15 }],
+  ['cinto-goblin', 'Cinturão do Rei Goblin', 'cinturao', '#ffc94d', { ...mkArmor(4, 4, 0, 12), st: { hp: 1 } }, { stage: 18 }],
+  ['cinto-fordo', 'Cinturão do Fordo', 'cinturao', '#90a0b0', { ...mkArmor(6, 6, 0, 19), st: { hp: 1, forca: 1 } }, { stage: 20 }],
+  ['cinto-brasa', 'Cinturão de brasa', 'cinturao', '#ff7a3c', { ...mkArmor(8, 7, 0, 25), st: { forca: 2 } }, { stage: 10 }],
+  ['cinto-gigante', 'Cinturão do Gigante', 'cinturao', '#e8d0c0', { ...mkArmor(10, 9, 1, 30), st: { hp: 3 } }, { stage: 14 }],
+  ['cinto-mentzer', 'Cinturão do Mentzer', 'cinturao', '#8fe03c', { ...mkArmor(12, 10, 1, 38), st: { forca: 3 } }, { stage: 25 }],
+  ['cinto-leao', 'Cinturão do leão', 'cinturao', '#ffd060', { ...mkArmor(14, 12, 1, 44), st: { forca: 3, hp: 3 } }, { stage: 27 }],
+  ['cinto-dragao', 'Cinturão do dragão negro', 'cinturao', '#5a4a58', { ...mkArmor(16, 14, 1, 48), st: { forca: 4, hp: 3 } }, { stage: 28 }],
+  ['cinto-campeao', 'Cinturão de campeão', 'cinturao', '#ffeaa0', { ...mkArmor(20, 16, 1, 52), st: { forca: 5, hp: 5 } }, { stage: 29 }],
   ['fita', 'Cordão do Aprendiz', 'amuleto', '#ff6b4a', { energia: 1 }, { feat: 'days', v: 1 }],
   ['dente', 'Colar de dente de goblin', 'amuleto', '#f0e8c8', { agilidade: 1 }, { stage: 2 }],
   ['anel', 'Anel de osso', 'anel', '#e8dcc4', { agilidade: 1, energia: 1 }, { stage: 5 }],
@@ -448,45 +485,45 @@ const ITEMS = Object.fromEntries([
   ['colar-rei', 'Colar do Rei dos Ossos', 'amuleto', '#f0d8b0', { hp: 1, energia: 1 }, { stage: 7 }],
   ['colar-rubi', 'Rubi do Demônio', 'amuleto', '#ff3c50', { forca: 2 }, { stage: 10 }],
   ['colar-medalha', 'Medalha dos 30 treinos', 'amuleto', '#ffc94d', { energia: 2 }, { feat: 'days', v: 30 }],
-].map(([id, n, slot, color, p, src]) => [id, { id, n, slot, color, src, ...(slot === 'anel' || slot === 'amuleto' ? { st: p } : p) }]));
+].map(([id, n, slot, color, p, src]) => [id, { id, n, slot, color, src, ...(slot === 'anel' || slot === 'amuleto' ? { st: p } : needOf(slot, p)) }]));
 
 // Um set de 5 peças por classe: monstro que deixa cair, cor, nomes, arma e peitoral. Elmo, braços e pernas valem 40% do peitoral.
-// Qualquer classe pode usar qualquer peça, se tiver o status mínimo. O desenho de cada uma está em figuras.js, com o mesmo id.
+// Qualquer classe pode usar qualquer peça, se tiver o nível de músculo pedido. O desenho de cada uma está em figuras.js, com o mesmo id.
 const SET_SLOTS = ['cabeca', 'armadura', 'bracos', 'pernas', 'arma'];
 const SETS = {
   guerreiro: { stage: 0, color: '#a9b6c9', names: 'Elmo de crista vermelha|Peitoral de aço|Braçadeiras de aço|Grevas de aço|Espada longa',
-    arma: mkWeapon(6, 15, 'forca', 1, { forca: 9 }), peito: mkArmor(14, 15, 1, { forca: 8 }) },
+    arma: mkWeapon(6, 15, 'forca', 1, 9), peito: mkArmor(14, 15, 1, 8) },
   ladino: { stage: 1, color: '#8058b0', names: 'Capuz violeta|Gibão das sombras|Luvas de couro|Botas silenciosas|Par de adagas',
-    arma: mkWeapon(5, 35, 'agilidade', 0, { agilidade: 10 }), peito: mkArmor(11, 10, 0, { agilidade: 8 }) },
+    arma: mkWeapon(5, 35, 'agilidade', 0, 10), peito: mkArmor(11, 10, 0, 8) },
   monge: { stage: 1, color: '#e8842c', names: 'Faixa do mestre|Túnica do templo|Bandagens de treino|Calça do templo|Bastão do templo',
-    arma: mkWeapon(6, 20, 'energia', 0, { energia: 10 }), peito: mkArmor(11, 10, 0, { energia: 8 }) },
+    arma: mkWeapon(6, 20, 'energia', 0, 10), peito: mkArmor(11, 10, 0, 8) },
   arqueiro: { stage: 2, color: '#5c9a50', names: 'Capuz com penas|Túnica da floresta|Braçais de arqueiro|Botas de caça|Arco longo',
-    arma: mkWeapon(8, 40, 'agilidade', 0, { agilidade: 11, forca: 12 }), peito: mkArmor(14, 12, 0, { agilidade: 10 }) },
+    arma: mkWeapon(8, 40, 'agilidade', 0, 12), peito: mkArmor(14, 12, 0, 10) },
   barbaro: { stage: 3, color: '#a87848', names: 'Elmo de chifres|Ombreiras de pele|Braçais de couro|Saiote de pele|Machado duplo',
-    arma: mkWeapon(16, 35, 'forca', 3, { forca: 18 }), peito: mkArmor(18, 18, 1, { forca: 15 }) },
+    arma: mkWeapon(16, 35, 'forca', 3, 18), peito: mkArmor(18, 18, 1, 15) },
   assassino: { stage: 4, color: '#c0303c', names: 'Capuz do vulto|Couraça negra|Braçais negros|Calça do vulto|Garras de prata',
-    arma: mkWeapon(10, 60, 'agilidade', 0, { agilidade: 15 }), peito: mkArmor(18, 15, 0, { agilidade: 13 }) },
+    arma: mkWeapon(10, 60, 'agilidade', 0, 15), peito: mkArmor(18, 15, 0, 13) },
   mago: { stage: 5, color: '#6848c0', names: 'Chapéu estrelado|Manto arcano|Punhos arcanos|Saia arcana|Cajado de cristal',
-    arma: mkWeapon(12, 35, 'energia', 0, { energia: 17 }), peito: mkArmor(16, 15, 0, { energia: 16 }) },
+    arma: mkWeapon(12, 35, 'energia', 0, 17), peito: mkArmor(16, 15, 0, 16) },
   cavaleiro: { stage: 6, color: '#3f73c0', names: 'Elmo fechado|Armadura do brasão|Manoplas de prata|Grevas de prata|Espada e escudo',
-    arma: mkWeapon(12, 22, 'forca', 2, { forca: 20 }), peito: mkArmor(30, 30, 4, { forca: 19 }) },
+    arma: mkWeapon(12, 22, 'forca', 2, 20), peito: mkArmor(30, 30, 4, 19) },
   druida: { stage: 6, color: '#88b844', names: 'Coroa de galhos|Couraça de casca|Braçais de cipó|Saiote de folhas|Cajado vivo',
-    arma: mkWeapon(16, 40, 'energia', 0, { energia: 21 }), peito: mkArmor(22, 22, 1, { energia: 20 }) },
+    arma: mkWeapon(16, 40, 'energia', 0, 21), peito: mkArmor(22, 22, 1, 20) },
   paladino: { stage: 7, color: '#e6e0d4', names: 'Elmo da luz|Armadura sagrada|Manoplas da luz|Grevas da luz|Martelo sagrado',
-    arma: mkWeapon(22, 40, 'forca', 4, { forca: 22, energia: 18 }), peito: mkArmor(36, 35, 4, { forca: 22, energia: 17 }) },
+    arma: mkWeapon(22, 40, 'forca', 4, 22), peito: mkArmor(36, 35, 4, 22) },
   berserker: { stage: 8, color: '#76584c', names: 'Cabeça de lobo|Correias de fúria|Braçais de espinhos|Calça de lobo|Machados gêmeos',
-    arma: mkWeapon(24, 40, 'forca', 3, { forca: 25 }), peito: mkArmor(28, 25, 2, { forca: 24 }) },
+    arma: mkWeapon(24, 40, 'forca', 3, 25), peito: mkArmor(28, 25, 2, 24) },
   samurai: { stage: 9, color: '#c0303c', names: 'Kabuto dourado|Dō escarlate|Kote escarlate|Hakama de batalha|Katana',
-    arma: mkWeapon(22, 40, 'forca', 1, { forca: 24, agilidade: 14 }), peito: mkArmor(32, 28, 2, { forca: 23, agilidade: 13 }) },
+    arma: mkWeapon(22, 40, 'forca', 1, 24), peito: mkArmor(32, 28, 2, 23) },
   valquiria: { stage: 10, color: '#ccd8ea', names: 'Elmo alado|Couraça alada|Braçais celestes|Saia celeste|Lança celeste',
-    arma: mkWeapon(26, 45, 'forca', 2, { forca: 26, energia: 22 }), peito: mkArmor(36, 30, 2, { energia: 24 }) },
+    arma: mkWeapon(26, 45, 'forca', 2, 26), peito: mkArmor(36, 30, 2, 24) },
   tita: { stage: 11, color: '#f0c04e', names: 'Coroa do titã|Ombreiras do titã|Braçais do titã|Grevas do titã|Punhos do mundo',
-    arma: mkWeapon(40, 70, 'forca', 7, { forca: 38 }), peito: mkArmor(60, 55, 6, { forca: 36 }) },
+    arma: mkWeapon(40, 70, 'forca', 7, 38), peito: mkArmor(60, 55, 6, 36) },
 };
 for (const c in SETS) {
   const { stage, color, names, arma, peito } = SETS[c], [b, p] = peito.def;
-  const parte = mkArmor(Math.max(4, Math.round(b * .4)), Math.max(4, Math.round(p * .4)), Math.round(peito.peso * .35), Object.fromEntries(Object.entries(peito.req).map(([a, v]) => [a, Math.max(6, v - 2)])));
-  names.split('|').forEach((n, i) => { const slot = SET_SLOTS[i], id = `${c}-${slot}`; ITEMS[id] = { id, n, slot, color, src: { stage }, set: c, ...(slot === 'arma' ? arma : slot === 'armadura' ? peito : parte) }; });
+  const parte = mkArmor(Math.max(4, Math.round(b * .4)), Math.max(4, Math.round(p * .4)), Math.round(peito.peso * .35), Math.max(6, peito.lv - 2));
+  names.split('|').forEach((n, i) => { const slot = SET_SLOTS[i], id = `${c}-${slot}`; ITEMS[id] = { id, n, slot, color, src: { stage }, set: c, ...needOf(slot, slot === 'arma' ? arma : slot === 'armadura' ? peito : parte) }; });
 }
 ITEMS['cavaleiro-arma'].def = [10, 12]; // o escudo também defende
 

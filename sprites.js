@@ -60,7 +60,7 @@ const drawMonster = (canvas, i) => { canvas.style.setProperty('--w', FOES[i][1])
 
 // ---------- Herói ----------
 // Cada item tem uma ou mais camadas já desenhadas para cada um dos 5 corpos. Aqui elas são empilhadas, com sombra de contato e contorno.
-const FW_H = FIG.w, FH_H = FIG.h, LAYERS = ['capa', 'armaT', 'corpo', 'pernas', 'peito', 'amuleto', 'bracos', 'ombros', 'cabeca', 'armaF'];
+const FW_H = FIG.w, FH_H = FIG.h, LAYERS = ['capa', 'armaT', 'corpo', 'pernas', 'peito', 'cinturao', 'amuleto', 'bracos', 'ombros', 'cabeca', 'armaF', 'escudo'];
 let atlas = null;
 const atlasReady = (() => { const im = new Image(); im.src = FIG.png; return im.decode().then(() => { const c = newCanvas(im.width, im.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); atlas = { d: g.getImageData(0, 0, c.width, c.height).data, w: c.width }; }); })();
 const HAND_OVER = ['berserker-arma', 'ladino-arma']; // armas em que o punho da frente fecha por cima do cabo
@@ -68,6 +68,7 @@ function composeHero(body, gear, bare) {
   const W = FW_H, H = FH_H, img = new ImageData(W, H), p = img.data, P = {}, hair = gear.cabeca ? FIG.hair[gear.cabeca] ?? 1 : 0;
   if (!bare) P.corpo = FIG.map['corpo' + hair][body].corpo;
   for (const s in gear) Object.assign(P, FIG.map[gear[s]]?.[body]);
+  if (gear.escudo) delete P.armaF; // o escudo ocupa a mão da frente
   if (bare && P.peito) delete P.capa; // no ícone a capa esconderia o tamanho da peça
   const blit = ([sx, sy, w, h, x0, y0], shade) => {
     const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && atlas.d[((sy + y) * atlas.w + sx + x) * 4 + 3] > 0;
@@ -287,6 +288,8 @@ const ICONS = {
   chama: ['...k....', '..kwk...', '..kwwk..', '.kwwwwk.', 'kwwwwwwk', 'kwwkkwwk', '.kwkkwk.', '..kkkk..'],
   arvore: ['..kkkk..', '.kwwwwk.', 'kwwwwwwk', 'kwwwwwwk', '.kwwwwk.', '..kwwk..', '...ww...', '..kwwk..'],
   alvo: ['..kkkk..', '.kwwwwk.', 'kwwkkwwk', 'kwkwwkwk', 'kwkwwkwk', 'kwwkkwwk', '.kwwwwk.', '..kkkk..'],
+  escudo: ['kkkkkkkk', 'kwwkkwwk', 'kwwkkwwk', 'kwkkkkwk', 'kwwkkwwk', '.kwkkwk.', '..kwwk..', '...kk...'],
+  cinturao: ['........', 'kkkkkkkk', 'kwkkkkwk', 'kwkwwkwk', 'kwkwwkwk', 'kwkkkkwk', 'kkkkkkkk', '........'],
   arma: null, armadura: ['kk.kk.kk', 'kwkwwkwk', 'kwwwwwwk', '.kwwwwk.', '.kwwwwk.', '.kwwwwk.', '.kwwwwk.', '.kkkkkk.'],
   amuleto: ['.kkkkkk.', 'kk....kk', 'k......k', '.k.kk.k.', '..kwwk..', '.kwwwwk.', '..kwwk..', '...kk...'],
 };

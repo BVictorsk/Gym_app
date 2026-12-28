@@ -32,6 +32,22 @@ function split(info, reps) {
   const P = PAT[info.branch], alt = P.b || (info.kind === 'load' && reps <= 8 ? 'forca' : 'hp');
   return P.a === alt ? { [alt]: 1 } : { [P.a]: 0.6, [alt]: 0.4 };
 }
+// Peso movido numa repetição: a carga, ou a parte do corpo que o exercício levanta mais o peso extra
+const repKg = (s, info, bw) => info.kind === 'load' ? s.a : info.kind === 'reps' || info.kind === 'sec' ? (BW_PART[info.id] ?? BW_PART[info.branch] ?? 0) * bw + (s.a || 0) : 0;
+const setVol = (s, info, bw) => setValid(s, info.kind) && (info.kind === 'load' || info.kind === 'reps') ? s.b * repKg(s, info, bw) : 0;
+const setLoad = (s, info, bw) => !setValid(s, info.kind) ? 0 : info.kind === 'sec' ? s.b / 3 * repKg(s, info, bw) : info.kind === 'run' || info.kind === 'min' ? Math.min(120, s.b) * CARDIO_KG : setVol(s, info, bw);
+const bodyKg = hero => hero.bw || BW_DEFAULT;
+const workVol = (w, hero) => w.items.reduce((n, i) => { const e = exInfo(i.ex, hero); return n + i.sets.reduce((k, s) => k + setVol(s, e, bodyKg(hero)), 0); }, 0);
+// Quanto de cada músculo o exercício usa, somando 1
+function shares(info) {
+  const o = {}, t = info.p.length + info.s.length * SUP;
+  for (const m of info.p) o[m] = (o[m] || 0) + 1 / t;
+  for (const m of info.s) o[m] = (o[m] || 0) + SUP / t;
+  return o;
+}
+// Parte do caminho até o próximo nível, de 0 a 1
+const levelPart = (p, m) => { const l = muscleLevel(p, m); return Math.min(1, (p / NEED[m] - (l - 1) ** 2) / (l * l - (l - 1) ** 2)); };
+const muscleLevel = (p, m) => 1 + Math.floor(Math.sqrt(p / NEED[m]) + 1e-9);
 const masteryOf = (sets, imp) => { let l = 0; while (l < 5 && sets >= MASTERY[l].sets - 1e-6 && imp >= MASTERY[l].imp - 1e-6) l++; return l; };
 const levelOf = p => 5 + Math.floor(1.3 * Math.sqrt(p) + 1e-9);
 const pointsFor = lv => ((lv - 5) / 1.3) ** 2;
@@ -48,7 +64,8 @@ function derive(workouts, hero, today = iso(new Date())) {
   const goal = hero.goal || 3;
   const pts = { hp: 0, forca: 0, agilidade: 0, energia: 0 };
   const ex = {}, prs = [], index = [], mus = {}, week = {}, dayInfo = {};
-  for (const m in MUSCLES) mus[m] = week[m] = 0;
+  const mpts = {}, kg = bodyKg(hero);
+  for (const m in MUSCLES) mus[m] = week[m] = mpts[m] = 0;
   let xp = 0, idx = 100;
 
   const days = {};
@@ -59,13 +76,13 @@ function derive(workouts, hero, today = iso(new Date())) {
     let left = DAY_CAP;
     const byEx = {}, inf = dayInfo[date] = { prs: 0, fails: 0, work: 0, warm: 0, cardio: 0, reps: 0, nrep: 0 };
     for (const w of days[date]) for (const it of w.items) (byEx[it.ex] ||= []).push(...it.sets);
-    let any = false, delta = 0;
+    let any = false, delta = 0, dayVol = 0;
     for (const id in byEx) {
-      const info = exInfo(id, hero), h0 = ex[id];
-      let best = 0, top = 0, vol = 0, fails = 0, valid = 0, warmed = false;
+      const info = exInfo(id, hero), h0 = ex[id], S = shares(info);
+      let best = 0, top = 0, vol = 0, load = 0, fails = 0, valid = 0, warmed = false;
       for (const s of byEx[id]) {
         if (!setValid(s, info.kind)) continue;
-        any = true;
+        any = true; vol += setVol(s, info, kg); load += setLoad(s, info, kg);
         const warm = !isWork(s);
         let e = Math.min(left, effort(s, info.kind) * (LIGHT[s.t] || 1));
         left -= e;
@@ -79,12 +96,12 @@ function derive(workouts, hero, today = iso(new Date())) {
           if (s.t === 'f') { inf.fails++; if (fails++ < FAIL_BONUS_MAX) e *= 1.25; }
           best = Math.max(best, metric(s, info.kind));
           top = Math.max(top, info.kind === 'load' ? s.a : s.b);
-          vol += info.kind === 'load' ? s.a * s.b : info.kind === 'run' ? s.a : s.b;
         }
         xp += 10 * e;
         const sp = split(info, s.b);
         for (const a in sp) pts[a] += sp[a] * e;
       }
+      dayVol += vol; for (const m in S) mpts[m] += load * VOL_PCT * S[m];
       if (warmed) inf.warm++;
       if (!best) continue;
       const h = h0 || (ex[id] = { first: best, best: 0, sets: 0, log: [] });
@@ -104,7 +121,7 @@ function derive(workouts, hero, today = iso(new Date())) {
       if (days[date].some(quickRest)) pts.agilidade += QUICK_AGI;
       pts.energia += cardioEn(inf.cardio) + SKIP_EN * Math.min(SKIP_MAX, days[date].reduce((n, w) => n + (w.skips || 0), 0));
       idx *= 1 + delta / Math.max(1, Object.keys(ex).length);
-      index.push({ date, v: idx });
+      index.push({ date, v: idx, vol: dayVol });
     }
   }
 
@@ -127,6 +144,10 @@ function derive(workouts, hero, today = iso(new Date())) {
   d.muscle = {};
   for (const m in MUSCLES) d.muscle[m] = 1 - Math.exp(-mus[m] / 110);
 
+  d.mpts = mpts; d.mlv = {}; d.reach = {};
+  for (const m in MUSCLES) d.mlv[m] = muscleLevel(mpts[m], m);
+  for (const g in MGROUPS) d.reach[g] = Math.floor(MGROUPS[g].m.reduce((n, m) => n + d.mlv[m], 0) / MGROUPS[g].m.length + 1e-9);
+
   d.feat = { prs: prs.length, weeks: weeksMet, days: trained.length };
   d.owned = Object.values(ITEMS).filter(i => i.src.feat ? d.feat[i.src.feat] >= i.src.v : hero.owned.includes(i.id)).map(i => i.id);
 
@@ -142,13 +163,10 @@ function derive(workouts, hero, today = iso(new Date())) {
     const a = PAT[exInfo(id, hero).branch].a;
     d.attrs[a] += (h.level >= 2 ? 1 : 0) + (h.level >= 4 ? 1 : 0);
   }
-  // own = treino e maestria. Anéis e colar somam; é esse total que libera equipamento. Depois o peso tira Agilidade
+  // own = treino e maestria. O nível dos músculos (reach) libera equipamento, que soma status. Depois o peso tira Agilidade
   d.own = { ...d.attrs };
-  const all = gearOf(hero.gear, d.owned), add = s => { const st = ITEMS[all[s]]?.st || {}; for (const a in st) d.attrs[a] += st[a]; };
-  ['amuleto', ...RINGS].forEach(add);
-  d.reach = { ...d.attrs }; d.gear = {};
-  for (const s in all) if (canWear(ITEMS[all[s]], d.reach)) d.gear[s] = all[s];
-  for (const s in d.gear) if (!['amuleto', ...RINGS].includes(s)) add(s);
+  const all = gearOf(hero.gear, d.owned); d.gear = {};
+  for (const s in all) if (canWear(ITEMS[all[s]], d.reach)) { d.gear[s] = all[s]; const st = ITEMS[all[s]].st || {}; for (const a in st) d.attrs[a] += st[a]; }
   d.peso = Object.values(d.gear).reduce((t, id) => t + (ITEMS[id].peso || 0), 0);
   d.attrs.agilidade = Math.max(1, d.attrs.agilidade - d.peso);
   d.dano = 0; d.defesa = 0;
@@ -247,7 +265,7 @@ function nextLoad(id, workouts, hero, date) {
 function bestGear(workouts, hero, today) {
   const score = d => { const f = d.fight; return f.atk * (1 + f.dbl / 150) * (1 + f.crit * .008) * f.hp * (1 + f.armor / 100) / (1 - f.def / 100) / (1 - f.dodge / 100) * (1 + f.regen * 8 / f.hp) * (1 + f.en / 1000) * (1 + .12 * f.skills.filter(s => s.ok).length); };
   let d = derive(workouts, hero, today), gear = fullGear(d.gear), best = score(d); const first = best;
-  for (let round = 0; round < 2; round++) for (const s of ['amuleto', ...RINGS, 'arma', 'armadura', 'cabeca', 'bracos', 'pernas']) for (const id of d.owned) {
+  for (let round = 0; round < 2; round++) for (const s of ['amuleto', ...RINGS, 'arma', 'armadura', 'cabeca', 'bracos', 'pernas', 'escudo', 'cinturao']) for (const id of d.owned) {
     if (!spotsFor(ITEMS[id]).includes(s) || gear[s] === id) continue;
     const g = wearItem(gear, id, s), q = derive(workouts, { ...hero, gear: g }, today), v = score(q);
     if (Object.values(g).every(x => !x || Object.values(q.gear).includes(x)) && v > best * 1.0001) { best = v; gear = g; }
@@ -301,7 +319,7 @@ const bodyPhase = d => Math.min(4, Math.floor(bodyAvg(d) * 5 + .001));
 
 // Dano e defesa de um item com os status dados
 const power = (i, A) => ({ dmg: i.dmg ? Math.round(i.dmg[0] + A[i.by] * i.dmg[1] / 100) : 0, def: i.def ? Math.round(i.def[0] + A[ARMOR_BY] * i.def[1] / 100) : 0 });
-const canWear = (i, A) => Object.entries(i.req || {}).every(([a, v]) => A[a] >= v);
+const canWear = (i, L) => Object.entries(i.req || {}).every(([g, v]) => L[g] >= v); // L = nível dos grupos musculares (d.reach)
 const armorCut = def => 1 - 100 / (100 + def); // parte do dano que a defesa segura
 // '' se dá para aprender, senão o motivo
 function canLearn(d, id) {

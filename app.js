@@ -48,10 +48,10 @@ const VIEW = {
       ${D.states.length ? `<button class="panel sts" data-act="seeStates"><span class="row sp"><span class="h2">Estados ativos</span><span class="sm dim">Ver detalhes</span></span><span class="two">${D.states.map(s => `<span class="row">${icon(STATES[s.k].i, STATE_COLOR[s.k], 28)}<span><b>${STATES[s.k].n}</b><span class="sm dim">${stateFx(s)}</span></span></span>`).join('')}</span></button>` : ''}
     </section>
     <section class="stack"><h2>${ws.length ? 'Últimos treinos' : 'Como funciona'}</h2>
-      ${ws.length ? `<ul class="log">${ws.slice(0, ui.all ? 999 : 6).map(w => `<li><details><summary><span class="grow"><span class="h3">${dayName(w.date)}</span><span class="sm dim">${[plural(w.items.length, 'exercício', 'exercícios'), w.planN && 'Ficha ' + esc(w.planN), w.dur && w.dur + ' min', w.rest && w.rest + ' s entre séries', w.skips && plural(w.skips, 'descanso pulado', 'descansos pulados')].filter(Boolean).join(', ')}</span></span></summary><div class="stack"><div class="row acts3"><button data-act="edit" data-id="${esc(w.id)}">Editar</button><button data-act="toPlan" data-id="${esc(w.id)}" aria-label="Salvar como ficha">Ficha</button><button data-act="del" data-id="${esc(w.id)}" data-ask="Apagar mesmo?">Apagar</button></div>
+      ${ws.length ? `<ul class="log">${ws.slice(0, ui.all ? 999 : 6).map(w => `<li><details><summary><span class="grow"><span class="h3">${dayName(w.date)}</span><span class="sm dim">${[plural(w.items.length, 'exercício', 'exercícios'), (v => v && 'volume ' + kgText(v))(workVol(w, h)), w.planN && 'Ficha ' + esc(w.planN), w.dur && w.dur + ' min', w.rest && w.rest + ' s entre séries', w.skips && plural(w.skips, 'descanso pulado', 'descansos pulados')].filter(Boolean).join(', ')}</span></span></summary><div class="stack"><div class="row acts3"><button data-act="edit" data-id="${esc(w.id)}">Editar</button><button data-act="toPlan" data-id="${esc(w.id)}" aria-label="Salvar como ficha">Ficha</button><button data-act="del" data-id="${esc(w.id)}" data-ask="Apagar mesmo?">Apagar</button></div>
         ${w.items.map(i => { const e = ex(i.ex); return `<div><button class="lnk" data-act="info" data-id="${esc(i.ex)}">${esc(e.n)}</button><div class="sets">${i.sets.map(s => setText(s, e.kind)).join(', ')}</div></div>`; }).join('')}${w.note ? `<p class="sm">${esc(w.note)}</p>` : ''}</div></details></li>`).join('')}</ul>${ws.length > 6 && !ui.all ? '<button class="ghost" data-act="all">Ver todos</button>' : ''}`
       : `<ul class="log"><li><h3>Registre suas séries</h3><p class="dim">Aquecimento, preparação, trabalho ou falha, com carga e repetições. O descanso é do jeito que você definir.</p></li>
-        <li><h3>Cada exercício sobe um status</h3><p class="dim">Supino dá Força, corrida dá Energia, saltos dão Agilidade e séries longas dão HP. Os status liberam equipamentos, habilidades e 14 classes.</p></li>
+        <li><h3>Cada exercício sobe um status</h3><p class="dim">Supino dá Força, corrida dá Energia, saltos dão Agilidade e séries longas dão HP. Os status liberam habilidades e 14 classes, e o volume (repetições x peso) sobe o nível dos músculos, que libera equipamento.</p></li>
         <li><h3>Lute com o que você construiu</h3><p class="dim">Enfrente monstros quando quiser. A Energia que paga os golpes vem do cardio e de pular o descanso.</p></li></ul>`}
       ${!demo && ws.length < 3 ? '<button class="ghost" data-act="demoOn">Ver com 6 meses de treino de exemplo</button>' : ''}
       <p class="sm dim" id="sync">${syncText()}</p>${demo ? '' : '<button class="ghost" data-act="config">Configurações e exportar dados</button>'}</section></div>`;
@@ -62,14 +62,15 @@ const VIEW = {
     const ids = Object.keys(D.ex).sort((a, b) => D.ex[b].log.length - D.ex[a].log.length);
     if (ui.ex && !D.ex[ui.ex]) ui.ex = '';
     const R = +ui.range, c = { a: 0, p: 0, t: 0, f: 0 }; let vol = 0, n = 0, km = 0;
-    for (const w of list().filter(inM)) for (const i of w.items) for (const s of i.sets) { const k = ex(i.ex).kind; c[s.t]++; n++; if (isWork(s) && k === 'load') vol += s.a * s.b; if (k === 'run') km += s.a; }
+    for (const w of list().filter(inM)) for (const i of w.items) for (const s of i.sets) { const k = ex(i.ex).kind; c[s.t]++; n++; vol += setVol(s, ex(i.ex), bodyKg(hero())); if (k === 'run') km += s.a; }
     const prs = D.prs.filter(inM).reverse(), days = D.trained.filter(d => d.startsWith(ui.month)).length;
     return `<div class="wrap cols"><section class="stack all"><h1>${R ? `Últimos ${R} meses` : `Desempenho em ${MONTHS[m - 1]}`}</h1>
       <div class="opts four">${[[0, 'Mês'], [3, '3 meses'], [6, '6 meses'], [12, '12 meses']].map(([k, l]) => `<button data-act="range" data-n="${k}" aria-pressed="${R === k}">${l}</button>`).join('')}</div>
       <div class="row wrapx pair">${R ? '' : `<div class="row"><button data-act="month" data-n="-1" aria-label="Mês anterior">‹</button><span class="grow" style="text-align:center">${MONTHS[m - 1]} de ${y}</span><button data-act="month" data-n="1" aria-label="Próximo mês" ${ui.month >= today().slice(0, 7) ? 'disabled' : ''}>›</button></div>`}
       <select id="exsel" aria-label="O que mostrar no gráfico"><option value="">Desempenho geral</option>${ids.map(i => `<option value="${esc(i)}" ${i === ui.ex ? 'selected' : ''}>${esc(ex(i).n)}</option>`).join('')}</select></div>
+      <div class="opts two" role="group" aria-label="Medida do gráfico">${[['', 'Evolução'], ['vol', 'Volume']].map(([k, l]) => `<button data-act="met" data-id="${k}" aria-pressed="${(ui.met || '') === k}">${l}</button>`).join('')}</div>
       <div class="panel"><div class="row sp wrapx" id="chead"></div><svg id="chart" role="img" aria-label="Gráfico de linha do desempenho"></svg><p class="tip sm" id="ctip"></p><div id="ctab"></div></div></section>
-      ${R ? monthsView() : `<section class="panel"><h2>O mês em números</h2><div class="stats"><div><b>${days}</b><span>dias de treino</span></div><div><b>${prs.length}</b><span>recordes</span></div><div><b>${vol >= 1000 ? nf(vol / 1000) + ' t' : nf(vol, 0) + ' kg'}</b><span>carga levantada</span></div></div>
+      ${R ? monthsView() : `<section class="panel"><h2>O mês em números</h2><div class="stats"><div><b>${days}</b><span>dias de treino</span></div><div><b>${prs.length}</b><span>recordes</span></div><div><b>${kgText(vol)}</b><span>volume</span></div></div>
         ${n ? Object.entries(SET_TYPES).map(([k, l]) => `<div><div class="row sp sm"><span>${l}</span><span>${plural(c[k], 'série', 'séries')}</span></div><div class="bar"><i style="width:${c[k] / n * 100}%;background:${SET_COLOR[k]}"></i></div></div>`).join('') : '<p class="dim">Nenhuma série neste mês.</p>'}${km ? `<p class="sm">${nf(km)} km percorridos.</p>` : ''}</section>
       ${rankPanel()}
       ${musclePanel()}
@@ -99,14 +100,15 @@ const VIEW = {
     const spot = k => { const i = ITEMS[G[k]]; return `<button class="spot ${k === s ? 'sel' : ''}" data-act="slot" data-id="${k}" aria-pressed="${k === s}" aria-label="${SLOTS[k]}: ${i ? i.n : 'vazio'}"><span>${i ? itemPic(i) : icon(SPOT_ICON[k] || k, '#8d5a6c', 28)}</span>${SLOTS[k]}</button>`; };
     const F = D.fight;
     return `<div class="wrap" style="max-width:760px"><div class="row sp"><h1>Equipamento</h1><span>${nf(h.gold)} de ouro</span></div>
-      <section class="doll"><canvas class="bg" data-scene="forest"></canvas><div>${['cabeca', 'armadura', 'bracos', 'pernas', 'arma'].map(spot).join('')}</div><canvas data-hero data-cut="1" class="me"></canvas><div>${['amuleto', ...RINGS].map(spot).join('')}</div></section>
+      <section class="doll"><canvas class="bg" data-scene="forest"></canvas><div>${['cabeca', 'armadura', 'bracos', 'cinturao', 'pernas'].map(spot).join('')}</div><canvas data-hero data-cut="1" class="me"></canvas><div>${['arma', 'escudo', 'amuleto', ...RINGS].map(spot).join('')}</div></section>
       ${D.owned.length > 1 ? '<button data-act="bestGear">Vestir o mais forte</button>' : ''}
       <section class="panel"><div class="row sp"><h2>${SLOTS[s]}</h2>${on ? `<button data-act="takeOff" data-id="${s}">Tirar</button>` : ''}</div>
+        ${(g => g ? `<p class="sm">Pede nível de <b>${MGROUPS[g].n}</b>. O seu é <b>${D.reach[g]}</b>, a média de ${MGROUPS[g].m.map(m => `${MUSCLES[m].toLowerCase()} ${D.mlv[m]}`).join(', ').replace(/, ([^,]*)$/, ' e $1')}.</p>` : '<p class="sm dim">Anéis e colares não pedem nível de músculo.</p>')(SLOT_GROUP[s])}
         ${own.length ? `<div>${own.map(i => itemRow(i, s)).join('')}</div>` : `<p class="sm dim">Você ainda não tem nada para este espaço. Vença monstros ou compre na loja.</p>`}
         ${shop.length ? `<h3>Na loja</h3><div>${shop.map(i => itemRow(i, s)).join('')}</div>` : ''}
         ${miss.length ? `<details ${ui.miss ? 'open' : ''}><summary data-act="miss">Ver ${plural(miss.length, 'item que falta', 'itens que faltam')}</summary><div>${miss.map(i => itemRow(i, s)).join('')}</div></details>` : ''}</section>
       <section class="panel"><div class="four">${Object.entries(ATTRS).map(([k, a]) => `<div>${icon(k, 0, 24)}${statVal(k)}<span>${a.n}</span></div>`).join('')}</div><p class="sm dim">Entre parênteses, o que o equipamento soma ou tira.</p>
-        <p class="sm">Dano da arma: <b>${D.dano}</b>. Defesa: <b>${D.defesa}</b>, segura ${Math.round(armorCut(F.armor) * 100)}% do dano.${D.peso ? ` O peso tira <span class="neg">${D.peso} de Agilidade</span>.` : ''}</p>${lost().length ? `<p class="sm neg">Guardado por falta de status: ${lost().map(i => i.n).join(', ')}.</p>` : ''}</section></div>`;
+        <p class="sm">Dano da arma: <b>${D.dano}</b>. Defesa: <b>${D.defesa}</b>, segura ${Math.round(armorCut(F.armor) * 100)}% do dano.${D.peso ? ` O peso tira <span class="neg">${D.peso} de Agilidade</span>.` : ''}</p>${lost().length ? `<p class="sm neg">Guardado por falta de nível de músculo: ${lost().map(i => i.n).join(', ')}.</p>` : ''}</section></div>`;
   },
 
   // A árvore é a própria ficha: cada exercício é um galho que cresce com a maestria
@@ -144,8 +146,16 @@ function bodyPanel() {
   return `<section class="panel all"><div class="row sp"><h2>Seu corpo: ${PHASES[now]}</h2><span class="sm">${Math.round(av * 100)}% de desenvolvimento</span></div>
     <div class="phases">${PHASES.map((n, i) => `<div class="${i === now ? 'now' : i > now ? 'later' : ''}"><canvas data-stage="${i}"></canvas><span>${n}</span></div>`).join('')}</div>
     <div class="bar"><i style="width:${av * 100}%;background:var(--gain)"></i></div><p class="sm">${now < 4 ? `${PHASES[now + 1]} chega com ${Math.round(next * 100)}%. ` : 'Você chegou à última fase. '}Cada série de trabalho faz crescer no herói os músculos daquele exercício.${av > 0 && M.at(-1)[1] < av * .5 ? ` O mais atrasado é ${MUSCLES[M.at(-1)[0]].toLowerCase()}.` : ''}</p>
-    <details><summary>Ver músculo por músculo</summary><div class="mlist">${M.map(([m, v]) => `<div><div class="row sp sm"><span>${MUSCLES[m]}</span><span>${Math.round(v * 100)}%</span></div><div class="bar thin"><i style="width:${v * 100}%;background:var(--hot)"></i></div></div>`).join('')}</div></details></section>`;
+    </section>${levelPanel()}`;
 }
+// Nível dos grupos, que libera equipamento, e de cada músculo, que sobe com o volume
+function levelPanel() {
+  const L = Object.keys(MUSCLES).sort((a, b) => D.mlv[b] - D.mlv[a] || D.mpts[b] - D.mpts[a]), forSlot = g => Object.keys(SLOT_GROUP).filter(s => SLOT_GROUP[s] === g).map(s => SLOTS[s].toLowerCase()).join(' e ');
+  return `<section class="panel all"><h2>Nível dos músculos</h2><p class="sm">Volume é repetições x peso. ${VOL_PCT * 100}% do volume de cada exercício vira pontos, divididos entre os músculos que ele usa. O nível do grupo libera equipamento.</p>
+    <div class="glv">${Object.entries(MGROUPS).map(([g, G]) => `<div><b>${D.reach[g]}</b><span>${G.n}</span><small>${forSlot(g)}</small></div>`).join('')}</div>
+    <details><summary>Ver músculo por músculo</summary><div class="mlist">${L.map(m => `<div><div class="row sp sm"><span>${MUSCLES[m]}</span><span>Nível ${D.mlv[m]}</span></div><div class="bar thin"><i style="width:${levelPart(D.mpts[m], m) * 100}%;background:var(--hot)"></i></div><span class="sm dim">${nf(D.mpts[m], 0)} de ${nf(Math.ceil(D.mlv[m] ** 2 * NEED[m]), 0)} pontos</span></div>`).join('')}</div><p class="sm dim">Exercício sem carga conta uma parte do peso do corpo (${nf(bodyKg(hero()))} kg${hero().bw ? '' : ', valor padrão até você informar o seu no ranking'}). Isometria e cardio contam pelo tempo.</p></details></section>`;
+}
+const kgText = v => v >= 1e4 ? `${nf(v / 1000, 1)} t` : `${nf(v, 0)} kg`;
 const syncText = () => demo ? '' : { local: 'Salvo neste navegador.', sync: 'Salvo na sua conta. Só você vê.', erro: 'Salvo neste navegador. A conta não respondeu, vou tentar de novo quando você abrir o app.' }[Store.status];
 const plusText = st => Object.entries(st).map(([a, v]) => `+${v} ${ATTRS[a].n}`).join(', ');
 // Valor do herói (treino e maestria) e, entre parênteses, o que o equipamento soma ou tira
@@ -160,12 +170,12 @@ function itemText(i) {
   if (i.peso) l.push(`<span class="neg">−${i.peso} Agilidade</span>`);
   return l.join('<br>');
 }
-const reqText = i => { const R = Object.entries(i.req || {}); return R.length ? `<div class="req">${R.map(([a, v]) => `<span class="${D.reach[a] >= v ? 'ok' : ''}">${D.reach[a] >= v ? '✓ ' : ''}${ATTRS[a].n} ${v}</span>`).join('')}</div>` : ''; };
+const reqText = i => { const R = Object.entries(i.req || {}); return R.length ? `<div class="req">${R.map(([a, v]) => `<span class="${D.reach[a] >= v ? 'ok' : ''}">${D.reach[a] >= v ? '✓ ' : ''}${MGROUPS[a].n} nível ${v}</span>`).join('')}</div>` : ''; };
 const srcText = i => i.src.feat ? `Conquista: ${FEATS[i.src.feat](i.src.v)}` : i.src.gold ? `Loja: ${i.src.gold} de ouro` : stageOpen(hero(), i.src.stage) ? STAGES[i.src.stage].drop === i.id ? `Cai na primeira vitória contra ${STAGES[i.src.stage].n}` : `Pode cair de ${STAGES[i.src.stage].n}` : 'Cai de um monstro que você ainda não encontrou';
 const SPOT_ICON = { cabeca: 'heroi', bracos: 'luva', pernas: 'bota', anel1: 'anel', anel2: 'anel', anel3: 'anel' };
 const itemPic = i => `<canvas data-item="${i.id}" class="ico"></canvas>`;
-const setLine = c => { const own = setPieces(c).filter(id => D.owned.includes(id)), fit = own.filter(id => canWear(ITEMS[id], D.reach)), on = own.length && fit.length && fit.every(id => D.gear[ITEMS[id].slot] === id), s = SETS[c].stage; return `<p class="sm">Set: ${own.length} de 5 peças. ${own.length === 5 ? 'Completo.' : stageOpen(hero(), s) ? `Cai de ${STAGES[s].n}.` : 'Cai de um monstro que você ainda não encontrou.'}</p>${own.length && !fit.length ? '<p class="sm dim">Falta status para usar as peças.</p>' : fit.length ? `<button data-act="wear" data-id="${c}" ${on ? 'disabled' : ''}>${on ? 'Set vestido' : fit.length === 5 ? 'Vestir set' : 'Vestir o que posso'}</button>` : ''}`; };
-const prize = i => `<div class="item">${itemPic(i)}<div><b>${i.n}</b><div class="sm">${itemText(i)}</div>${reqText(i)}</div>${canWear(i, D.reach) ? `<button data-act="equipNow" data-id="${i.id}">Equipar</button>` : '<span class="sm dim">Falta status</span>'}</div>`;
+const setLine = c => { const own = setPieces(c).filter(id => D.owned.includes(id)), fit = own.filter(id => canWear(ITEMS[id], D.reach)), on = own.length && fit.length && fit.every(id => D.gear[ITEMS[id].slot] === id), s = SETS[c].stage; return `<p class="sm">Set: ${own.length} de 5 peças. ${own.length === 5 ? 'Completo.' : stageOpen(hero(), s) ? `Cai de ${STAGES[s].n}.` : 'Cai de um monstro que você ainda não encontrou.'}</p>${own.length && !fit.length ? '<p class="sm dim">Falta nível de músculo para usar as peças.</p>' : fit.length ? `<button data-act="wear" data-id="${c}" ${on ? 'disabled' : ''}>${on ? 'Set vestido' : fit.length === 5 ? 'Vestir set' : 'Vestir o que posso'}</button>` : ''}`; };
+const prize = i => `<div class="item">${itemPic(i)}<div><b>${i.n}</b><div class="sm">${itemText(i)}</div>${reqText(i)}</div>${canWear(i, D.reach) ? `<button data-act="equipNow" data-id="${i.id}">Equipar</button>` : '<span class="sm dim">Falta nível</span>'}</div>`;
 // Itens que a pessoa tinha vestido e hoje não alcança
 const worn = () => gearOf(hero().gear, D.owned);
 const lost = () => Object.values(worn()).filter(id => !Object.values(D.gear).includes(id)).map(id => ITEMS[id]);
@@ -190,7 +200,7 @@ function versus(i, spot) {
 }
 function itemRow(i, spot) {
   const h = hero(), own = D.owned.includes(i.id), at = Object.keys(D.gear).find(s => D.gear[s] === i.id), here = at === spot;
-  const btn = own ? here ? '<span class="sm" style="color:var(--gain)">Em uso</span>' : canWear(i, D.reach) ? `<button data-act="equip" data-id="${i.id}">${at ? 'Mover' : 'Equipar'}</button>` : '<span class="sm dim">Falta status</span>' : i.src.gold ? `<button data-act="buy" data-id="${i.id}" ${h.gold >= i.src.gold ? '' : 'disabled'}>Comprar</button>` : i.src.feat ? `<span class="sm dim">${Math.min(D.feat[i.src.feat], i.src.v)} de ${i.src.v}</span>` : '';
+  const btn = own ? here ? '<span class="sm" style="color:var(--gain)">Em uso</span>' : canWear(i, D.reach) ? `<button data-act="equip" data-id="${i.id}">${at ? 'Mover' : 'Equipar'}</button>` : '<span class="sm dim">Falta nível</span>' : i.src.gold ? `<button data-act="buy" data-id="${i.id}" ${h.gold >= i.src.gold ? '' : 'disabled'}>Comprar</button>` : i.src.feat ? `<span class="sm dim">${Math.min(D.feat[i.src.feat], i.src.v)} de ${i.src.v}</span>` : '';
   return `<div class="item ${own ? '' : 'no'}">${itemPic(i)}<div><b>${i.n}</b><div class="sm">${itemText(i)}${here ? '' : versus(i, spot)}${i.set ? `<br><span class="dim">Set ${CLASSES[i.set].n}</span>` : ''}</div>${reqText(i)}${own ? at && !here ? `<div class="sm dim">Está no ${SLOTS[at]}</div>` : '' : `<div class="sm dim">${srcText(i)}${i.src.gold > h.gold ? `. Faltam ${nf(i.src.gold - h.gold)}` : ''}</div>`}</div>${btn}</div>`;
 }
 const LET = 'ABCDE', UNIT = { load: 'reps', reps: 'reps', sec: 's', min: 'min', run: 'min' };
@@ -254,6 +264,7 @@ function infoSheet(id) {
     ${rankCard(id)}
     <div class="row mus"><canvas data-exb="${esc(id)}" class="bodymap"></canvas><div class="grow stack">${e.p.length ? `<div><h3>Principais</h3><ul class="chips">${chip(e.p, 'var(--hot)')}</ul></div>${e.s.length ? `<div><h3>De apoio</h3><ul class="chips">${chip(e.s, 'var(--gold)')}</ul></div>` : ''}` : '<p>Solta as articulações do corpo todo, sem foco em um músculo.</p>'}</div></div>
     <div><h2>Na vida real</h2><p>${esc(e.r)}</p></div>
+    ${e.p.length ? `<div class="stack" style="gap:8px"><h2>Divisão do volume</h2>${Object.entries(shares(e)).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="attr2 mshare"><span>${MUSCLES[k]}</span><div class="bar"><i style="width:${v * 100}%;background:${e.p.includes(k) ? 'var(--hot)' : 'var(--gold)'}"></i></div><b>${Math.round(v * 100)}%</b></div>`).join('')}<p class="sm dim">${e.kind === 'load' || e.kind === 'reps' ? 'Cada 1.000 kg de volume dá 10 pontos, nesta divisão.' : 'Este exercício conta pelo tempo, sem volume em kg.'}</p></div>` : ''}
     <div class="stack" style="gap:8px"><h2>No jogo</h2>${same ? `<p class="sm dim">Pontos de status ${per}</p>${bars(lo)}` : `<p class="sm dim">Pontos ${per}, com até 8 repetições</p>${bars(lo)}<p class="sm dim">Com 9 repetições ou mais</p>${bars(hi)}`}
       <div class="row sp"><span>Maestria: ${MASTERY_N[m]}</span><span class="pips">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= m ? 'on' : ''}"></i>`).join('')}</span></div>
       <p class="sm dim">${q ? `Próximo nível com ${q.sets} séries${q.imp ? ` e ${q.imp}% de melhora` : ''}. ` : ''}Os níveis 2 e 4 dão +1 de ${ATTRS[P.a].n} para sempre.</p></div>
@@ -321,7 +332,8 @@ function pace(d) {
   const gaps = t.slice(1).map((x, i) => (x - t[i]) / 1000).filter(g => g >= 20 && g <= 480).sort((a, b) => a - b);
   return gaps.length >= 5 ? Math.round(gaps[gaps.length >> 1]) : 0;
 }
-const progress = d => { const n = d.items.reduce((q, i) => q + i.sets.filter(x => x.ok).length, 0), p = d.id ? 0 : pace(d); return plural(n, 'série feita', 'séries feitas') + (p ? `. Ritmo: ${p} s entre séries` : ''); };
+const draftVol = d => workVol({ items: d.items.map(i => ({ ex: i.ex, sets: i.sets.filter(s => s.ok).map(s => ({ t: s.t, a: num(s.a), b: num(s.b) })) })) }, hero());
+const progress = d => { const n = d.items.reduce((q, i) => q + i.sets.filter(x => x.ok).length, 0), p = d.id ? 0 : pace(d); return plural(n, 'série feita', 'séries feitas') + (v => v ? `. Volume: ${kgText(v)}` : '')(draftVol(d)) + (p ? `. Ritmo: ${p} s entre séries` : ''); };
 
 let pick = null; // para onde vai o exercício escolhido: draft, plan ou swap
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -347,24 +359,24 @@ const bestBy = (log, months) => months.map(m => ({ m, v: Math.max(0, ...log.filt
 const pct = v => `${v >= 0 ? '+' : ''}${nf(v)}%`;
 function drawChart() {
   const svg = $('#chart'); if (!svg) return;
-  const kind = ui.ex ? ex(ui.ex).kind : '', unit = ui.ex ? METRIC[kind][1] : '', R = +ui.range, months = R && lastMonths(R);
-  const W = svg.clientWidth, H = 250, L = 44, Rr = 22, T = 26, B = 30;
+  const kind = ui.ex ? ex(ui.ex).kind : '', V = ui.met === 'vol', unit = V ? 'kg' : ui.ex ? METRIC[kind][1] : '', R = +ui.range, months = R && lastMonths(R);
+  const W = svg.clientWidth, H = 250, L = V ? 56 : 44, Rr = 22, T = 26, B = 30;
   let X, ticks;
   if (R) {
-    pts = ui.ex ? bestBy(D.ex[ui.ex].log, months) : months.map(m => ({ m, v: D.index.filter(p => p.date.startsWith(m)).at(-1)?.v })).filter(p => p.v);
+    pts = V ? months.map(m => ({ m, v: (ui.ex ? D.ex[ui.ex].log : D.index).filter(p => p.date.startsWith(m)).reduce((n, p) => n + p.vol, 0) })).filter(p => p.v) : ui.ex ? bestBy(D.ex[ui.ex].log, months) : months.map(m => ({ m, v: D.index.filter(p => p.date.startsWith(m)).at(-1)?.v })).filter(p => p.v);
     X = p => L + 12 + months.indexOf(p.m) / (R - 1) * (W - L - Rr - 12);
     ticks = months.filter((_, i) => R < 12 || W > 560 || i % 2).map(m => [X({ m }), mShort(m)]);
     pts.forEach(p => p.lab = mLong(p.m));
   } else {
     const [y, m] = ui.month.split('-').map(Number), nd = new Date(y, m, 0).getDate(), at = d => L + (d - 1) / (nd - 1) * (W - L - Rr);
-    pts = (ui.ex ? D.ex[ui.ex].log.map(l => ({ date: l.date, v: l.best, pr: l.pr })) : D.index.map(p => ({ ...p }))).filter(p => p.date.startsWith(ui.month));
+    pts = (V ? (ui.ex ? D.ex[ui.ex].log : D.index).map(p => ({ date: p.date, v: p.vol })).filter(p => p.v) : ui.ex ? D.ex[ui.ex].log.map(l => ({ date: l.date, v: l.best, pr: l.pr })) : D.index.map(p => ({ ...p }))).filter(p => p.date.startsWith(ui.month));
     X = p => at(+p.date.slice(8)); ticks = [1, 8, 15, 22, 29].filter(d => d <= nd).map(d => [at(d), d]); pts.forEach(p => p.lab = dayName(p.date));
   }
   const first = pts[0], end = pts.at(-1), diff = pts.length > 1 ? (end.v / first.v - 1) * 100 : 0;
-  const how = ui.ex ? (kind === 'load' ? 'Carga máxima que suas séries indicam, em kg' : `Em ${unit}`) + (R ? '. Cada ponto é a melhor marca do mês.' : '') : R ? 'Cada ponto é o índice no fim do mês. 100 é o seu primeiro treino.' : '100 é o seu primeiro treino. Sobe quando você melhora nos exercícios.';
-  $('#chead').innerHTML = `<div><h3>${ui.ex ? METRIC[kind][0] : 'Índice geral de desempenho'}</h3><p class="sm dim">${how}</p></div>${pts.length > 1 ? `<b class="pix" style="font-size:31px">${pct(diff)} ${R ? `desde ${MONTHS[+first.m.slice(5) - 1]}` : 'no mês'}</b>` : ''}`;
+  const how = V ? `Repetições x peso${ui.ex ? ' neste exercício' : ' de todos os exercícios'}. Cada ponto é ${R ? 'a soma do mês' : 'um dia de treino'}.` : ui.ex ? (kind === 'load' ? 'Carga máxima que suas séries indicam, em kg' : `Em ${unit}`) + (R ? '. Cada ponto é a melhor marca do mês.' : '') : R ? 'Cada ponto é o índice no fim do mês. 100 é o seu primeiro treino.' : '100 é o seu primeiro treino. Sobe quando você melhora nos exercícios.';
+  $('#chead').innerHTML = `<div><h3>${V ? 'Volume de treino, em kg' : ui.ex ? METRIC[kind][0] : 'Índice geral de desempenho'}</h3><p class="sm dim">${how}</p></div>${V && pts.length ? `<b class="pix" style="font-size:31px">${kgText(pts.reduce((n, p) => n + p.v, 0))} ${R ? 'no período' : 'no mês'}</b>` : pts.length > 1 ? `<b class="pix" style="font-size:31px">${pct(diff)} ${R ? `desde ${MONTHS[+first.m.slice(5) - 1]}` : 'no mês'}</b>` : ''}`;
   $('#ctip').textContent = pts.length ? `Toque no gráfico para ver cada ${R ? 'mês' : 'treino'}.` + (pts.some(p => p.pr) ? ' Pontos dourados são recordes.' : '') : '';
-  if (!pts.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Nenhum treino neste período</text>`; $('#ctab').innerHTML = ''; return; }
+  if (!pts.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">${V && ui.ex && D.ex[ui.ex].log.length && !hasKg(kind) ? 'Este exercício é medido em tempo' : 'Nenhum treino neste período'}</text>`; $('#ctab').innerHTML = ''; return; }
   let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v)); const padv = Math.max((hi - lo) * .2, hi * .02); lo = Math.max(0, lo - padv); hi += padv;
   const raw = (hi - lo) / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= raw);
   lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
@@ -376,9 +388,9 @@ function drawChart() {
   const line = pts.map((p, i) => (i ? 'L' : 'M') + p.x + ' ' + p.y).join('');
   s += `<path d="${line}L${end.x} ${H - B}L${first.x} ${H - B}Z" fill="var(--gain)" opacity=".1"/><path d="${line}" fill="none" stroke="var(--gain)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path id="cx" stroke="var(--dim)" d=""/>`;
   for (const p of pts) s += `<circle cx="${p.x}" cy="${p.y}" r="${p.pr ? 6 : R ? 5.5 : 4.5}" fill="${p.pr ? 'var(--gold)' : 'var(--gain)'}" stroke="var(--panel)" stroke-width="2"/>`;
-  s += `<text x="${Math.min(end.x, W - 4)}" y="${end.y - 12}" text-anchor="${end.x > W - 60 ? 'end' : 'middle'}" style="fill:var(--ink);font-weight:600">${nf(end.v)}</text>`;
+  s += `<text x="${Math.min(end.x, W - 4)}" y="${end.y - 12}" text-anchor="${end.x > W - 60 ? 'end' : 'middle'}" style="fill:var(--ink);font-weight:600">${V ? nf(end.v, 0) : nf(end.v)}</text>`;
   svg.innerHTML = s;
-  $('#ctab').innerHTML = `<details><summary>Ver em tabela</summary><table><tr><th>${R ? 'Mês' : 'Dia'}</th><th>${ui.ex ? unit : 'Índice'}</th><th></th></tr>${pts.map((p, i) => `<tr><td>${p.lab}</td><td>${nf(p.v)}</td><td>${p.pr ? 'Recorde' : R && i ? pct((p.v / pts[i - 1].v - 1) * 100) : ''}</td></tr>`).join('')}</table></details>`;
+  $('#ctab').innerHTML = `<details><summary>Ver em tabela</summary><table><tr><th>${R ? 'Mês' : 'Dia'}</th><th>${unit || 'Índice'}</th><th></th></tr>${pts.map((p, i) => `<tr><td>${p.lab}</td><td>${nf(p.v)}</td><td>${p.pr ? 'Recorde' : R && i ? pct((p.v / pts[i - 1].v - 1) * 100) : ''}</td></tr>`).join('')}</table></details>`;
 }
 // Colunas por mês, com o valor em cima de cada uma
 const columns = (vals, months, color, unit) => { const max = Math.max(...vals, 1e-9); return `<div class="colsx" role="img" aria-label="${months.map((m, i) => `${mLong(m)}: ${nf(vals[i])} ${unit}`).join(', ')}">${vals.map((v, i) => `<div title="${mLong(months[i])}: ${nf(v)} ${unit}"><b>${v ? nf(v, v < 10 && v % 1 ? 1 : 0) : ''}</b><i style="height:${v ? Math.max(4, v / max * 96) : 2}px;background:${v ? color : 'var(--line)'}"></i><span>${months.length > 6 ? mShort(months[i])[0].toUpperCase() : mShort(months[i])}</span></div>`).join('')}</div>`; };
@@ -386,7 +398,7 @@ function monthsView() {
   const R = +ui.range, months = lastMonths(R), from = months[0], inR = o => o.date.slice(0, 7) >= from, ws = list().filter(inR);
   const of = f => months.map(m => ws.filter(w => w.date.startsWith(m)).reduce((n, w) => n + f(w), 0));
   const days = months.map(m => D.trained.filter(d => d.startsWith(m)).length), prs = months.map(m => D.prs.filter(p => p.date.startsWith(m)).length);
-  const kg = of(w => w.items.reduce((n, i) => n + (ex(i.ex).kind === 'load' ? i.sets.filter(isWork).reduce((k, s) => k + s.a * s.b, 0) : 0), 0)), tons = Math.max(...kg) >= 1000;
+  const kg = of(w => workVol(w, hero())), tons = Math.max(...kg) >= 1000;
   const met = Object.entries(D.weekDays).filter(([w, n]) => w.slice(0, 7) >= from && n >= D.goal).length, sum = a => a.reduce((x, y) => x + y, 0);
   const rows = Object.keys(D.ex).map(id => { const b = bestBy(D.ex[id].log, months); return b.length > 1 && { id, a: b[0], z: b.at(-1), d: (b.at(-1).v / b[0].v - 1) * 100, b }; }).filter(Boolean).sort((p, q) => q.d - p.d);
   const word = d => d >= 2 ? ['Subiu', 'var(--gain)'] : d <= -2 ? ['Caiu', 'var(--hot)'] : ['Estável', 'var(--dim)'];
@@ -394,14 +406,14 @@ function monthsView() {
   const spark = b => { const lo = Math.min(...b.map(p => p.v)), hi = Math.max(...b.map(p => p.v)), P = b.map(p => `${3 + months.indexOf(p.m) / (R - 1) * 58},${25 - (p.v - lo) / (hi - lo || 1) * 20}`); return `<svg class="spark" viewBox="0 0 64 30" aria-hidden="true"><polyline points="${P.join(' ')}" fill="none" stroke="var(--gain)" stroke-width="2"/><circle cx="${P.at(-1).split(',')[0]}" cy="${P.at(-1).split(',')[1]}" r="3" fill="var(--gain)"/></svg>`; };
   return `<section class="panel"><h2>Resumo</h2>${rows.length ? `<p>Você evoluiu em <b>${up} de ${plural(rows.length, 'exercício', 'exercícios')}</b>.${up ? ` O que mais subiu foi ${esc(ex(rows[0].id).n)}, com ${pct(rows[0].d)}.` : ''} ${MONTHS[+months[best].slice(5) - 1].replace(/^./, c => c.toUpperCase())} foi o mês com mais treinos: ${plural(days[best], 'dia', 'dias')}.</p>${flat.length ? `<p class="sm dim">Sem avanço no período: ${esc(flat.join(', '))}. Vale rever carga, descanso ou trocar o exercício.</p>` : ''}` : '<p>Treine o mesmo exercício em dois meses diferentes para ver aqui o quanto você evoluiu.</p>'}
       <div class="stats"><div><b>${sum(days)}</b><span>dias de treino</span></div><div><b>${sum(prs)}</b><span>recordes</span></div><div><b>${met}</b><span>semanas na meta</span></div></div></section>
-    <section class="panel"><h2>Dias de treino por mês</h2>${columns(days, months, 'var(--gain)', 'dias')}<h2>${tons ? 'Toneladas levantadas' : 'Quilos levantados'} por mês</h2>${columns(kg.map(k => tons ? k / 1000 : k), months, 'var(--gold)', tons ? 'toneladas' : 'kg')}<p class="sm dim">Só séries de trabalho e falha.</p></section>
+    <section class="panel"><h2>Dias de treino por mês</h2>${columns(days, months, 'var(--gain)', 'dias')}<h2>Volume por mês, em ${tons ? 'toneladas' : 'kg'}</h2>${columns(kg.map(k => tons ? k / 1000 : k), months, 'var(--gold)', tons ? 'toneladas' : 'kg')}<p class="sm dim">Repetições x peso de todas as séries feitas.</p></section>
     <section class="panel all"><h2>Exercício por exercício</h2>${rows.length ? `<p class="sm dim">Melhor marca do primeiro mês comparada com a do mês mais recente. Toque para ver no gráfico.</p><ul class="evo">${rows.map(r => { const [t, c] = word(r.d); return `<li><button data-act="seeEx" data-id="${esc(r.id)}"><span class="grow"><b>${esc(ex(r.id).n)}</b><span class="sm dim">${nf(r.a.v)} para ${nf(r.z.v)} ${METRIC[ex(r.id).kind][1]}, ${mShort(r.a.m)} a ${mShort(r.z.m)}</span></span>${spark(r.b)}<span class="chg"><b>${pct(r.d)}</b><span class="sm" style="color:${c}">${t}</span></span></button></li>`; }).join('')}</ul>` : '<p class="dim">Nada para comparar ainda.</p>'}</section>`;
 }
 function tipAt(e) {
   if (!pts.length || !e.target.closest('#chart')) return;
   const x = e.clientX - $('#chart').getBoundingClientRect().left, p = pts.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
   $('#cx')?.setAttribute('d', `M${p.x} 20V220`);
-  $('#ctip').textContent = `${p.lab}: ${nf(p.v)} ${ui.ex ? METRIC[ex(ui.ex).kind][1] : 'de índice'}${p.pr ? ', recorde' : ''}`;
+  $('#ctip').textContent = `${p.lab}: ${nf(p.v)} ${ui.met === 'vol' ? 'kg' : ui.ex ? METRIC[ex(ui.ex).kind][1] : 'de índice'}${p.pr ? ', recorde' : ''}`;
 }
 addEventListener('pointermove', tipAt); addEventListener('pointerdown', tipAt);
 
@@ -493,7 +505,7 @@ const addPlan = (n, items) => { const P = hero().plans; P.push({ id: pid(), n, i
 // ---------- Exportar e importar ----------
 const downloads = window.claude?.use ? Promise.resolve(claude.use('downloads')).catch(() => null) : null;
 const named = o => Object.fromEntries(Object.entries(ATTRS).map(([k, a]) => [a.n, o[k]]));
-const dataText = () => Store.copy({ nivel: D.level, classe: D.clsName, status: named(D.own), statusComEquipamento: named(D.attrs), combate: { vida: D.fight.hp, dano: D.fight.atk, defesa: D.fight.armor, energia: D.fight.en }, treinos: list().length, fichas: hero().plans.length, recordes: D.prs.length });
+const dataText = () => Store.copy({ nivel: D.level, classe: D.clsName, status: named(D.own), statusComEquipamento: named(D.attrs), nivelDosMusculos: Object.fromEntries(Object.entries(D.mlv).map(([m, v]) => [MUSCLES[m], v])), volumeTotalKg: Math.round(D.index.reduce((n, p) => n + p.vol, 0)), combate: { vida: D.fight.hp, dano: D.fight.atk, defesa: D.fight.armor, energia: D.fight.en }, treinos: list().length, fichas: hero().plans.length, recordes: D.prs.length });
 function dataLoad(text) {
   const n = Store.paste(text); if (n === null) return toast('Isso não é uma exportação completa do RPG Treino.');
   sheet.close(); render(); toast(n ? `${plural(n, 'treino chegou', 'treinos chegaram')} com o seu herói.` : 'Herói atualizado. Nenhum treino novo.');
@@ -511,6 +523,7 @@ const ACT = {
   restSet(b) { $('#r' + b.dataset.k).value = clock(+b.dataset.n); },
   saveRestB(b) { if (!saveRest(b.dataset.id)) return; saveHero(); sheet.close(); render(); toast(`Descanso salvo: ${fmtRest(getRest(b.dataset.id, 't'))}.`); },
   types() { open(`<h2>Tipos de série</h2>${Object.entries(SET_TYPES).map(([k, l]) => `<div class="typ" style="border-color:${SET_COLOR[k]}"><h3>${l}</h3><p>${SET_HELP[k][0]}</p><p class="sm dim">${SET_HELP[k][1]}</p></div>`).join('')}<button data-act="close">Fechar</button>`); },
+  met(b) { ui.met = b.dataset.id; render(); },
   range(b) { ui.range = +b.dataset.n; render(); },
   seeEx(b) { ui.ex = b.dataset.id; render(); $('.panel').scrollIntoView({ block: 'start' }); },
   goPlans() { go('fichas'); },
@@ -646,10 +659,11 @@ const ACT = {
     setDraft(null); stopRest(); render(); scrollTo(0, 0);
     if (d.id) return toast('Treino atualizado.');
     const ups = w.items.map(i => [i.ex, rankOf(i.ex, old.ex[i.ex]?.best, hero())?.r, rankFor(i.ex)?.r]).filter(([i, a, b], n, L) => b !== undefined && (a === undefined || b > a) && L.findIndex(x => x[0] === i) === n);
-    const up = Object.keys(ATTRS).filter(k => D.base[k] > old.base[k]), cl = Object.keys(CLASSES).filter(c => D.can[c] && !old.can[c]), sk = D.points - old.points, ms = Object.keys(D.mast).filter(i => D.mast[i] > (old.mast[i] || 0)), st = D.states.filter(s => { const o = old.states.find(x => x.k === s.k); return !o || s.left > o.left || s.v > o.v; }), pr = D.prs.filter(p => p.date === w.date && !old.prs.some(o => o.date === p.date && o.ex === p.ex)), feats = D.owned.filter(i => !old.owned.includes(i));
+    const mu = Object.keys(MUSCLES).filter(m => D.mpts[m] - old.mpts[m] >= .1).sort((a, b) => D.mpts[b] - old.mpts[b] - D.mpts[a] + old.mpts[a]), up = Object.keys(ATTRS).filter(k => D.base[k] > old.base[k]), cl = Object.keys(CLASSES).filter(c => D.can[c] && !old.can[c]), sk = D.points - old.points, ms = Object.keys(D.mast).filter(i => D.mast[i] > (old.mast[i] || 0)), st = D.states.filter(s => { const o = old.states.find(x => x.k === s.k); return !o || s.left > o.left || s.v > o.v; }), pr = D.prs.filter(p => p.date === w.date && !old.prs.some(o => o.date === p.date && o.ex === p.ex)), feats = D.owned.filter(i => !old.owned.includes(i));
     open(`<h1>${D.level > old.level ? `Nível ${D.level}!` : 'Treino registrado'}</h1><canvas data-hero class="spr" style="margin:auto"></canvas>
-      <div class="stats"><div><b>+${nf(D.xp - old.xp)}</b><span>experiência</span></div><div><b>+${nf(Math.max(0, D.pts.energia - old.pts.energia))}</b><span>pontos de energia</span></div><div><b>${pr.length}</b><span>${pr.length === 1 ? 'recorde' : 'recordes'}</span></div></div>
+      <div class="stats"><div><b>+${nf(D.xp - old.xp)}</b><span>experiência</span></div><div><b>${kgText(workVol(w, hero()))}</b><span>volume</span></div><div><b>${pr.length}</b><span>${pr.length === 1 ? 'recorde' : 'recordes'}</span></div></div>
       ${up.map(k => `<div class="row">${icon(k, 0, 28)}<b class="grow">${ATTRS[k].n}</b><span>${old.base[k]} para ${D.base[k]}</span></div>`).join('')}
+      ${mu.length ? `<h2>Músculos</h2><div class="stack" style="gap:4px">${mu.map(m => `<div class="row sp sm"><span>${MUSCLES[m]}</span><span>${D.mlv[m] > old.mlv[m] ? `nível ${old.mlv[m]} para <b class="pos">${D.mlv[m]}</b>` : `nível ${D.mlv[m]}`}, +${nf(D.mpts[m] - old.mpts[m])}</span></div>`).join('')}</div>` : ''}
       ${pr.map(p => `<p>Recorde em ${esc(ex(p.ex).n)}: ${nf(p.to)} ${METRIC[ex(p.ex).kind][1]}.</p>`).join('')}${feats.map(i => `<p>Conquista: ${ITEMS[i].n}, no seu equipamento.</p>`).join('')}
       ${ups.map(([i, a, b]) => `<div class="row">${badge(b)}<span><b>${esc(ex(i).n)}</b> ${a === undefined ? 'ganhou ranking' : 'subiu para o ranking'} ${RANKS[b]}.</span></div>`).join('')}
       ${ms.map(i => `<p>${esc(ex(i).n)} evoluiu para ${MASTERY_N[D.mast[i]]}.</p>`).join('')}
@@ -672,7 +686,7 @@ const ACT = {
   takeOff(b) { hero().gear = fullGear({ ...worn(), [b.dataset.id]: '' }); saveHero(); render(); },
   equipNow(b) { hero().gear = wearItem(worn(), b.dataset.id); saveHero(); render(); b.textContent = 'Equipado'; b.disabled = true; },
   wear(b) { let g = worn(); for (const id of setPieces(b.dataset.id)) if (D.owned.includes(id) && canWear(ITEMS[id], D.reach)) g = wearItem(g, id); hero().gear = fullGear(g); saveHero(); render(); toast(`Peças de ${CLASSES[b.dataset.id].n} vestidas.`); },
-  buy(b) { const i = ITEMS[b.dataset.id], h = hero(); if (h.gold < i.src.gold) return; h.gold -= i.src.gold; h.owned.push(i.id); const ok = canWear(i, D.reach); if (ok) h.gear = wearItem(worn(), i.id, ui.slot); saveHero(); render(); toast(ok ? `${i.n}: comprado e em uso.` : `${i.n}: comprado. Falta status para usar.`); },
+  buy(b) { const i = ITEMS[b.dataset.id], h = hero(); if (h.gold < i.src.gold) return; h.gold -= i.src.gold; h.owned.push(i.id); const ok = canWear(i, D.reach); if (ok) h.gear = wearItem(worn(), i.id, ui.slot); saveHero(); render(); toast(ok ? `${i.n}: comprado e em uso.` : `${i.n}: comprado. Falta nível de músculo para usar.`); },
   stage(b) {
     const i = +b.dataset.id, s = STAGES[i], h = hero();
     if (!gateOk(D, s.r)) return toast('Esta região só abre com treino.');
