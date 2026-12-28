@@ -96,8 +96,8 @@ const VIEW = {
 
   equipar() {
     const h = hero(), G = D.gear, s = SLOTS[ui.slot] ? ui.slot : 'arma', on = ITEMS[G[s]], fit = Object.values(ITEMS).filter(i => spotsFor(i).includes(s));
-    const val = i => { const p = power(i, D.attrs); return p.dmg + p.def; }, own = fit.filter(i => D.owned.includes(i.id)).sort((a, b) => (b.id === G[s]) - (a.id === G[s]) || val(b) - val(a)), shop = fit.filter(i => i.src.gold && !own.includes(i)), miss = fit.filter(i => !own.includes(i) && !shop.includes(i));
-    const spot = k => { const i = ITEMS[G[k]]; return `<button class="spot ${k === s ? 'sel' : ''}" data-act="slot" data-id="${k}" aria-pressed="${k === s}" aria-label="${SLOTS[k]}: ${i ? i.n : 'vazio'}"><span>${i ? itemPic(i) : icon(SPOT_ICON[k] || k, '#8d5a6c', 28)}</span>${SLOTS[k]}</button>`; };
+    const val = i => { const p = power(i, D.attrs, upOf(h, i.id)); return p.dmg + p.def; }, own = fit.filter(i => D.owned.includes(i.id)).sort((a, b) => (b.id === G[s]) - (a.id === G[s]) || val(b) - val(a)), shop = fit.filter(i => i.src.gold && !own.includes(i)), miss = fit.filter(i => !own.includes(i) && !shop.includes(i));
+    const spot = k => { const i = ITEMS[G[k]]; return `<button class="spot ${k === s ? 'sel' : ''}" data-act="slot" data-id="${k}" aria-pressed="${k === s}" aria-label="${SLOTS[k]}: ${i ? iname(i) : 'vazio'}"><span>${i ? itemPic(i) + (upOf(h, i.id) ? `<em>+${upOf(h, i.id)}</em>` : '') : icon(SPOT_ICON[k] || k, '#8d5a6c', 28)}</span>${SLOTS[k]}</button>`; };
     const F = D.fight;
     return `<div class="wrap" style="max-width:760px"><div class="row sp"><h1>Equipamento</h1><span>${nf(h.gold)} de ouro</span></div>
       <section class="doll"><canvas class="bg" data-scene="forest"></canvas><div>${['cabeca', 'armadura', 'bracos', 'cinturao', 'pernas'].map(spot).join('')}</div><canvas data-hero data-cut="1" class="me"></canvas><div>${['arma', 'escudo', 'amuleto', ...RINGS].map(spot).join('')}</div></section>
@@ -108,7 +108,7 @@ const VIEW = {
         ${shop.length ? `<h3>Na loja</h3><div>${shop.map(i => itemRow(i, s)).join('')}</div>` : ''}
         ${miss.length ? `<details ${ui.miss ? 'open' : ''}><summary data-act="miss">Ver ${plural(miss.length, 'item que falta', 'itens que faltam')}</summary><div>${miss.map(i => itemRow(i, s)).join('')}</div></details>` : ''}</section>
       <section class="panel"><div class="four">${Object.entries(ATTRS).map(([k, a]) => `<div>${icon(k, 0, 24)}${statVal(k)}<span>${a.n}</span></div>`).join('')}</div><p class="sm dim">Entre parênteses, o que o equipamento soma ou tira.</p>
-        <p class="sm">Dano da arma: <b>${D.dano}</b>. Defesa: <b>${D.defesa}</b>, segura ${Math.round(armorCut(F.armor) * 100)}% do dano.${D.peso ? ` O peso tira <span class="neg">${D.peso} de Agilidade</span>.` : ''}</p>${lost().length ? `<p class="sm neg">Guardado por falta de nível de músculo: ${lost().map(i => i.n).join(', ')}.</p>` : ''}</section></div>`;
+        <p class="sm">Dano da arma: <b>${D.dano}</b>. Defesa: <b>${D.defesa}</b>, segura ${Math.round(armorCut(F.armor) * 100)}% do dano.${D.peso ? ` O peso tira <span class="neg">${D.peso} de Agilidade</span>.` : ''}</p>${lost().length ? `<p class="sm neg">Guardado por falta de nível de músculo: ${lost().map(iname).join(', ')}.</p>` : ''}</section></div>`;
   },
 
   // A árvore é a própria ficha: cada exercício é um galho que cresce com a maestria
@@ -163,13 +163,15 @@ const statVal = k => { const v = D.attrs[k] - D.own[k]; return `<b class="stv" a
 const statNote = k => { const m = D.own[k] - D.base[k], j = D.attrs[k] - D.own[k] + (k === 'agilidade' ? D.peso : 0), l = [m && `+${m} de maestria`, j > 0 && `+${j} de equipamento`, k === 'agilidade' && D.peso && `−${D.peso} do peso do equipamento`].filter(Boolean); return l.length ? ` Hoje: ${l.join(', ')}.` : ''; };
 // O que o item faz com os status de hoje, e a conta por trás
 function itemText(i) {
-  const P = power(i, D.attrs), l = [];
-  if (i.dmg) l.push(`<b class="val">${P.dmg} de dano</b> (${i.dmg[0]} + ${i.dmg[1]}% ${i.by === 'hp' ? 'do' : 'da'} ${ATTRS[i.by].n})`);
-  if (i.def) l.push(`<b class="val">${P.def} de defesa</b> (${i.def[0]} + ${i.def[1]}% do ${ATTRS[ARMOR_BY].n})`);
+  const n = upOf(hero(), i.id), P = power(i, D.attrs, n), B = power(i, D.attrs), l = [], more = k => n ? ` <span class="pos">+${P[k] - B[k]} da melhoria</span>` : '';
+  if (i.dmg) l.push(`<b class="val">${P.dmg} de dano</b> (${i.dmg[0]} + ${i.dmg[1]}% ${i.by === 'hp' ? 'do' : 'da'} ${ATTRS[i.by].n})${more('dmg')}`);
+  if (i.def) l.push(`<b class="val">${P.def} de defesa</b> (${i.def[0]} + ${i.def[1]}% do ${ATTRS[ARMOR_BY].n})${more('def')}`);
   if (i.st) l.push(plusText(i.st));
+  if (n && isJewel(i)) l.push(`<span class="pos">+${n * UP_JEWEL}% de dano e de vida</span>`);
   if (i.peso) l.push(`<span class="neg">−${i.peso} Agilidade</span>`);
   return l.join('<br>');
 }
+const iname = i => i.n + (upOf(hero(), i.id) ? ` +${upOf(hero(), i.id)}` : '');
 const reqText = i => { const R = Object.entries(i.req || {}); return R.length ? `<div class="req">${R.map(([a, v]) => `<span class="${D.reach[a] >= v ? 'ok' : ''}">${D.reach[a] >= v ? '✓ ' : ''}${MGROUPS[a].n} nível ${v}</span>`).join('')}</div>` : ''; };
 const srcText = i => i.src.feat ? `Conquista: ${FEATS[i.src.feat](i.src.v)}` : i.src.gold ? `Loja: ${i.src.gold} de ouro` : stageOpen(hero(), i.src.stage) ? STAGES[i.src.stage].drop === i.id ? `Cai na primeira vitória contra ${STAGES[i.src.stage].n}` : `Pode cair de ${STAGES[i.src.stage].n}` : 'Cai de um monstro que você ainda não encontrou';
 const SPOT_ICON = { cabeca: 'heroi', bracos: 'luva', pernas: 'bota', anel1: 'anel', anel2: 'anel', anel3: 'anel' };
@@ -194,14 +196,25 @@ function skillPanel() {
 // Diferença para o que está em uso no mesmo espaço
 function versus(i, spot) {
   if (!i.dmg && !i.def) return '';
-  const now = ITEMS[D.gear[spot]], a = power(i, D.attrs), b = now ? power(now, D.attrs) : { dmg: 0, def: 0 }, d = a.dmg + a.def - b.dmg - b.def;
+  const now = ITEMS[D.gear[spot]], a = power(i, D.attrs, upOf(hero(), i.id)), b = now ? power(now, D.attrs, upOf(hero(), now.id)) : { dmg: 0, def: 0 }, d = a.dmg + a.def - b.dmg - b.def;
   if (!now) return '';
   return `<br><b class="${d > 0 ? 'pos' : d < 0 ? 'neg' : 'dim'}">${d ? `${d > 0 ? '▲' : '▼'} ${Math.abs(d)} a ${d > 0 ? 'mais' : 'menos'}` : 'Igual ao atual'}</b>`;
 }
 function itemRow(i, spot) {
   const h = hero(), own = D.owned.includes(i.id), at = Object.keys(D.gear).find(s => D.gear[s] === i.id), here = at === spot;
   const btn = own ? here ? '<span class="sm" style="color:var(--gain)">Em uso</span>' : canWear(i, D.reach) ? `<button data-act="equip" data-id="${i.id}">${at ? 'Mover' : 'Equipar'}</button>` : '<span class="sm dim">Falta nível</span>' : i.src.gold ? `<button data-act="buy" data-id="${i.id}" ${h.gold >= i.src.gold ? '' : 'disabled'}>Comprar</button>` : i.src.feat ? `<span class="sm dim">${Math.min(D.feat[i.src.feat], i.src.v)} de ${i.src.v}</span>` : '';
-  return `<div class="item ${own ? '' : 'no'}">${itemPic(i)}<div><b>${i.n}</b><div class="sm">${itemText(i)}${here ? '' : versus(i, spot)}${i.set ? `<br><span class="dim">Set ${CLASSES[i.set].n}</span>` : ''}</div>${reqText(i)}${own ? at && !here ? `<div class="sm dim">Está no ${SLOTS[at]}</div>` : '' : `<div class="sm dim">${srcText(i)}${i.src.gold > h.gold ? `. Faltam ${nf(i.src.gold - h.gold)}` : ''}</div>`}</div>${btn}</div>`;
+  return `<div class="item ${own ? '' : 'no'}">${itemPic(i)}<div><b>${iname(i)}</b><div class="sm">${itemText(i)}${here ? '' : versus(i, spot)}${i.set ? `<br><span class="dim">Set ${CLASSES[i.set].n}</span>` : ''}</div>${reqText(i)}${own ? at && !here ? `<div class="sm dim">Está no ${SLOTS[at]}</div>` : '' : `<div class="sm dim">${srcText(i)}${i.src.gold > h.gold ? `. Faltam ${nf(i.src.gold - h.gold)}` : ''}</div>`}</div>${own ? `<div class="stack" style="gap:8px;justify-items:center">${btn}<button class="ghost" data-act="up" data-id="${i.id}" aria-label="Melhorar ${iname(i)}">${upOf(h, i.id) >= UP_MAX ? 'Máximo' : 'Melhorar'}</button></div>` : btn}</div>`;
+}
+// Janela de melhoria: res = true (deu certo), false (falhou) ou undefined (acabou de abrir)
+function upSheet(id, res) {
+  const h = hero(), i = ITEMS[id], n = upOf(h, id), max = n >= UP_MAX, cost = upCost(i, n), P = power(i, D.attrs, n), Q = power(i, D.attrs, n + 1);
+  const row = (l, a, b) => `<div class="row sp"><span>${l}</span><span>${a}${max ? '' : ` para <b class="pos">${b}</b>`}</span></div>`;
+  open(`<div class="row sp"><h2>Melhorar item</h2><button data-act="close">Fechar</button></div>
+    <div class="upg ${res === true ? 'win' : res === false ? 'bad' : ''}">${itemPic(i)}<h3>${iname(i)}</h3></div>
+    <p class="upmsg" role="status">${res === true ? `<b class="pos">Deu certo! Agora é +${n}.</b>` : res === false ? `<b class="neg">Falhou. O ouro foi gasto e o item continua ${n ? `+${n}` : 'sem melhoria'}.</b>` : max ? 'Este item já está no nível máximo.' : 'Se falhar, você perde o ouro. O item não perde nível.'}</p>
+    <div class="stack" style="gap:6px">${i.dmg ? row('Dano', P.dmg, Q.dmg) : ''}${i.def ? row('Defesa', P.def, Q.def) : ''}${isJewel(i) ? row('Dano e vida do herói', `+${n * UP_JEWEL}%`, `+${(n + 1) * UP_JEWEL}%`) : ''}${max ? '' : `<div class="row sp"><span>Chance de falha</span><b class="${UP_FAIL[n] >= 35 ? 'neg' : ''}">${UP_FAIL[n]}%</b></div>`}<div class="row sp"><span>Seu ouro</span><span>${nf(h.gold)}</span></div></div>
+    ${max ? '' : `<button class="go" data-act="upTry" data-id="${id}" ${h.gold >= cost ? '' : 'disabled'}>Melhorar para +${n + 1}<small>${nf(cost)} de ouro${h.gold >= cost ? '' : `, faltam ${nf(cost - h.gold)}`}</small></button>`}
+    <h3>Chance de falha em cada nível</h3><ol class="upl">${UP_FAIL.map((f, k) => `<li class="${k < n ? 'has' : k === n ? 'now' : ''}"><b>+${k + 1}</b><span>${k < n ? '✓' : f + '%'}</span></li>`).join('')}</ol>`);
 }
 const LET = 'ABCDE', UNIT = { load: 'reps', reps: 'reps', sec: 's', min: 'min', run: 'min' };
 const nextPlan = () => { const P = hero().plans; if (!P.length) return -1; const w = list().find(w => P.some(p => p.id === w.plan)); return w ? (P.findIndex(p => p.id === w.plan) + 1) % P.length : 0; };
@@ -683,6 +696,8 @@ const ACT = {
   respec() { Object.assign(hero(), { skills: [], bar: [] }); saveHero(); render(); toast('Pontos devolvidos.'); },
   miss() { ui.miss = !ui.miss; },
   equip(b) { hero().gear = wearItem(worn(), b.dataset.id, ui.slot); saveHero(); render(); },
+  up(b) { upSheet(b.dataset.id); },
+  upTry(b) { const id = b.dataset.id, ok = tryUp(hero(), id); if (ok === null) return; saveHero(); render(); upSheet(id, ok); sheet.querySelector('[data-act=upTry]')?.focus(); },
   takeOff(b) { hero().gear = fullGear({ ...worn(), [b.dataset.id]: '' }); saveHero(); render(); },
   equipNow(b) { hero().gear = wearItem(worn(), b.dataset.id); saveHero(); render(); b.textContent = 'Equipado'; b.disabled = true; },
   wear(b) { let g = worn(); for (const id of setPieces(b.dataset.id)) if (D.owned.includes(id) && canWear(ITEMS[id], D.reach)) g = wearItem(g, id); hero().gear = fullGear(g); saveHero(); render(); toast(`Peças de ${CLASSES[b.dataset.id].n} vestidas.`); },

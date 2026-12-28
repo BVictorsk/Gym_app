@@ -7,7 +7,7 @@ const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new D
 const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return iso(d); };
 const weekOf = s => addDays(s, -((parseDay(s).getDay() + 6) % 7)); // segunda-feira
 
-const newHero = () => ({ name: '', goal: 3, cls: '', nodes: [], gear: {}, owned: [], gold: 0, cleared: 0, chiefs: [], won: [], miss: [], skills: [], bar: [], custom: [], plans: [], rests: {}, ref: '', bw: 0, u: 0 });
+const newHero = () => ({ name: '', goal: 3, cls: '', nodes: [], gear: {}, owned: [], gold: 0, cleared: 0, chiefs: [], won: [], miss: [], skills: [], bar: [], custom: [], plans: [], rests: {}, ref: '', bw: 0, up: {}, u: 0 });
 
 function exInfo(id, hero) {
   if (EXERCISES[id]) return EXERCISES[id];
@@ -170,7 +170,7 @@ function derive(workouts, hero, today = iso(new Date())) {
   d.peso = Object.values(d.gear).reduce((t, id) => t + (ITEMS[id].peso || 0), 0);
   d.attrs.agilidade = Math.max(1, d.attrs.agilidade - d.peso);
   d.dano = 0; d.defesa = 0;
-  for (const s in d.gear) { const p = power(ITEMS[d.gear[s]], d.attrs); d.dano += p.dmg; d.defesa += p.def; }
+  for (const s in d.gear) { const i = ITEMS[d.gear[s]], n = upOf(hero, i.id), p = power(i, d.attrs, n); d.dano += p.dmg; d.defesa += p.def; if (isJewel(i)) { d.pas.dmg += n * UP_JEWEL; d.pas.hp += n * UP_JEWEL; } }
 
   // Habilidades aprendidas, na ordem em que foram compradas, enquanto houver pontos
   d.skills = []; d.points = level;
@@ -318,7 +318,22 @@ const bodyAvg = d => { const v = Object.values(d.muscle); return v.reduce((s, x)
 const bodyPhase = d => Math.min(4, Math.floor(bodyAvg(d) * 5 + .001));
 
 // Dano e defesa de um item com os status dados
-const power = (i, A) => ({ dmg: i.dmg ? Math.round(i.dmg[0] + A[i.by] * i.dmg[1] / 100) : 0, def: i.def ? Math.round(i.def[0] + A[ARMOR_BY] * i.def[1] / 100) : 0 });
+// n = nível de melhoria do item
+const upVal = (v, n) => Math.round(v) + (n ? Math.max(n, Math.round(v * n * UP_PCT / 100)) : 0);
+const power = (i, A, n = 0) => ({ dmg: i.dmg ? upVal(i.dmg[0] + A[i.by] * i.dmg[1] / 100, n) : 0, def: i.def ? upVal(i.def[0] + A[ARMOR_BY] * i.def[1] / 100, n) : 0 });
+const isJewel = i => !i.dmg && !i.def;
+const upOf = (hero, id) => Math.min(UP_MAX, Math.max(0, Math.floor(+hero.up?.[id]) || 0));
+// Preço da tentativa: cresce com o nível que a peça pede e com o quanto ela já foi melhorada
+const upCost = (i, n) => { const lv = Object.values(i.req || {})[0] || 0, base = isJewel(i) ? UP_JEWEL_BASE : 10 + lv * lv * .2; return Math.round(base * (1 + n / 2) / 5) * 5; };
+// Tenta melhorar: cobra o ouro e sorteia. Devolve true, false ou null se não dá para tentar
+function tryUp(hero, id, rnd = Math.random) {
+  const n = upOf(hero, id), i = ITEMS[id], cost = i && upCost(i, n);
+  if (!i || !hero.owned.includes(id) || n >= UP_MAX || hero.gold < cost) return null;
+  hero.gold -= cost;
+  const ok = rnd() * 100 >= UP_FAIL[n];
+  if (ok) hero.up = { ...hero.up, [id]: n + 1 };
+  return ok;
+}
 const canWear = (i, L) => Object.entries(i.req || {}).every(([g, v]) => L[g] >= v); // L = nível dos grupos musculares (d.reach)
 const armorCut = def => 1 - 100 / (100 + def); // parte do dano que a defesa segura
 // '' se dá para aprender, senão o motivo

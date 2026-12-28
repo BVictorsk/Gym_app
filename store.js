@@ -54,6 +54,7 @@ const Store = {
     const hero = {}, base = newHero();
     for (const k in base) if (k in d.hero && typeof d.hero[k] === typeof base[k] && Array.isArray(d.hero[k]) === Array.isArray(base[k])) hero[k] = d.hero[k];
     if (hero.custom) hero.custom = hero.custom.filter(c => okId(c?.id) && typeof c.n === 'string' && PAT[c.branch] && ['load', 'reps', 'sec', 'min', 'run'].includes(c.kind));
+    if (hero.up) hero.up = Object.fromEntries(Object.keys(hero.up).filter(id => ITEMS[id] && upOf(hero, id)).map(id => [id, upOf(hero, id)]));
     const fresh = good.filter(w => !this.workouts[w.id] || (w.u || 0) > this.workouts[w.id].u), sy = this.hero.sy;
     for (const w of fresh) { this.workouts[w.id] = { ...w, u: w.u || Date.now() }; this.dirty.add('w-' + w.id); }
     this.hero = this.hero.u ? this.mergeHero(hero) : { ...base, ...hero };
@@ -64,7 +65,7 @@ const Store = {
   mergeHero(r) {
     const h = this.hero, uni = (a, b) => [...new Set([...(a || []), ...(b || [])])], max = k => Math.max(h[k] || 0, r[k] || 0);
     const custom = Object.values(Object.fromEntries([...(r.custom || []), ...h.custom].map(c => [c.id, c])));
-    return joinWon({ ...r, ...h, name: h.name || r.name || '', cls: h.cls || r.cls || '', nodes: uni(r.nodes, h.nodes), owned: uni(r.owned, h.owned), gear: { ...r.gear, ...h.gear }, custom, rests: { ...r.rests, ...h.rests }, skills: h.skills?.length ? h.skills : r.skills || [], bar: h.bar?.length ? h.bar : r.bar || [], plans: h.plans?.length ? h.plans : r.plans || [], gold: max('gold'), cleared: max('cleared'), chiefs: uni(r.chiefs, h.chiefs), won: uni(r.won, h.won), miss: uni(r.miss, h.miss), ref: h.ref || r.ref || '', bw: h.bw || r.bw || 0, sy: r.u });
+    return joinWon({ ...r, ...h, name: h.name || r.name || '', cls: h.cls || r.cls || '', nodes: uni(r.nodes, h.nodes), owned: uni(r.owned, h.owned), gear: { ...r.gear, ...h.gear }, custom, rests: { ...r.rests, ...h.rests }, skills: h.skills?.length ? h.skills : r.skills || [], bar: h.bar?.length ? h.bar : r.bar || [], plans: h.plans?.length ? h.plans : r.plans || [], gold: max('gold'), cleared: max('cleared'), chiefs: uni(r.chiefs, h.chiefs), won: uni(r.won, h.won), miss: uni(r.miss, h.miss), ref: h.ref || r.ref || '', bw: h.bw || r.bw || 0, up: Object.fromEntries([...new Set([...Object.keys(r.up || {}), ...Object.keys(h.up || {})])].filter(id => ITEMS[id]).map(id => [id, Math.max(upOf(r, id), upOf(h, id))])), sy: r.u });
   },
   take(snap) {
     let changed = false;

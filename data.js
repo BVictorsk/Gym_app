@@ -404,6 +404,9 @@ const STAGES = [
 const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], [23, 24, 25], [26, 27, 28, 29]];
 
 const SLOTS = { cabeca: 'Cabeça', armadura: 'Peito', bracos: 'Braços', pernas: 'Pernas', arma: 'Arma', escudo: 'Escudo', cinturao: 'Cinturão', amuleto: 'Colar', anel1: 'Anel 1', anel2: 'Anel 2', anel3: 'Anel 3' };
+// Melhoria com ouro. UP_FAIL[n] = chance de falha, em %, ao tentar passar de +n para +n+1. Falhar gasta o ouro e mantém o nível.
+// Cada nível dá UP_PCT% a mais de dano ou defesa (no mínimo 1). Anel e colar dão UP_JEWEL% de dano e de vida
+const UP_FAIL = [1, 3, 9, 20, 35, 40, 55, 70, 80, 95], UP_MAX = UP_FAIL.length, UP_PCT = 8, UP_JEWEL = 1, UP_JEWEL_BASE = 80;
 const RINGS = ['anel1', 'anel2', 'anel3']; // item de anel tem slot 'anel' e serve em qualquer um dos três espaços
 // Equipamento. Quanto mais pesado, mais dano ou defesa, mais nível de músculo (lv) e mais Agilidade perdida (peso).
 // Arma: dmg = [base, % do status "by"]. Armadura: def = [base, % do HP]. A espada mais simples dá 3 + 10% da Força; o peitoral mais simples, 10 + 10% do HP.
