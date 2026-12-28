@@ -4,6 +4,6 @@ Diário de treino em estilo RPG. Você registra exercícios, cargas e repetiçõ
 
 Protótipo em HTML, CSS e JavaScript puros, sem instalação. Para usar no computador, abra o `index.html` no navegador.
 
-Os dados ficam salvos só no navegador de quem usa. Em Treino, o botão "Levar ou trazer meus dados" copia tudo para outro aparelho.
+Os dados ficam salvos só no navegador de quem usa. Em Configurações (a engrenagem na aba Treino), "Exportar meus dados" gera um arquivo com treinos, fichas, herói e status, e "Importar um arquivo" traz tudo de volta em outro aparelho.
 
 As faixas dos rankings de força vêm do [Strength Level](https://strengthlevel.com/strength-standards).

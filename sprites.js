@@ -276,6 +276,7 @@ function drawBody(canvas, hot, side) {
 
 // Ícones 8x8 dos atributos e do equipamento
 const ICONS = {
+  config: ['.kkkkkk.', 'kwkwwkwk', 'kkwwwwkk', 'kwwkkwwk', 'kwwkkwwk', 'kkwwwwkk', 'kwkwwkwk', '.kkkkkk.'],
   luva: ['.kkkkk..', '.kwwwkk.', '.kwwwkwk', '.kwwwwwk', '.kwwwwk.', '..kkkk..', '.kwwwwk.', '.kkkkkk.'],
   bota: ['.kkkk...', '.kwwk...', '.kwwk...', '.kwwk...', '.kwwkkk.', '.kwwwwwk', '.kwwwwwk', '.kkkkkkk'],
   heroi: ['..kkkk..', '..kwwk..', '..kwwk..', '.kkkkkk.', 'kwwwwwwk', 'kwkwwkwk', '.kkwwkk.', '..kkkk..'],

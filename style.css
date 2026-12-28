@@ -190,3 +190,5 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0 0 6px}.pickr{display:flex;
 .stv{white-space:nowrap}.stv small{font:inherit;font-size:.62em;margin-left:3px;color:var(--dim)}.stv small.pos{color:var(--cool,#4fd8c4)}.stv small.neg{color:#ff8a70}
 textarea{font:14px/1.4 monospace;color:inherit;width:100%;background:var(--bg);border:2px solid var(--line);border-radius:6px;padding:8px 10px;resize:none;word-break:break-all}
 @media(max-width:400px){.foe:not(.chief) span{font-size:12px;letter-spacing:-.3px}}
+.gear{position:absolute;top:10px;right:12px;width:48px;height:48px;padding:0;display:grid;place-items:center;background:#1c0a12b0}
+.filebtn{display:grid;place-items:center;min-height:48px;border-radius:6px;background:var(--up);font-weight:500;cursor:pointer;position:relative}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;height:100%}.filebtn:focus-within{outline:3px solid var(--gain);outline-offset:2px}

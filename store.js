@@ -41,8 +41,9 @@ const Store = {
   },
   set(s) { if (this.status !== s) { this.status = s; this.onchange(false); } },
 
-  // Cópia dos dados em texto, para levar de um endereço ou aparelho a outro
-  copy() { const { sy, ...hero } = this.hero; return JSON.stringify({ app: 'rpg-treino', v: 1, hero, workouts: this.list() }); },
+  // Todos os dados em texto. hero traz fichas, exercícios criados, itens e progresso; os status são sempre recalculados dos treinos,
+  // então "resumo" serve só para leitura. v = versão do formato: mudar quando um app antigo não conseguir mais ler
+  copy(resumo) { const { sy, ...hero } = this.hero; return JSON.stringify({ app: 'rpg-treino', v: 1, exportado: new Date().toISOString(), resumo, hero, workouts: this.list() }, null, 1); },
   // Junta uma cópia com o que já existe aqui, sem apagar nada. Devolve quantos treinos entraram, ou null se o texto não serve
   paste(text) {
     let d; try { d = JSON.parse(text); } catch { return null; }

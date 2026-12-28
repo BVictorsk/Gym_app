@@ -35,7 +35,7 @@ const VIEW = {
     const dr = getDraft(); if (dr) return editor(dr);
     const h = hero(), ws = list(), mon = weekOf(today()), done = D.weekDays[mon] || 0, ni = nextPlan(), np = h.plans[ni];
     return `<header class="scene"><canvas class="bg" data-scene="forest"></canvas><canvas class="hero" data-hero></canvas>
-      <div class="tag"><h1>${esc(h.name || 'Aventureiro')}</h1><p>${D.clsName}, nível ${D.level}</p></div></header>
+      <div class="tag"><h1>${esc(h.name || 'Aventureiro')}</h1><p>${D.clsName}, nível ${D.level}</p><button class="gear" data-act="config" aria-label="Configurações">${icon('config', '#fff1e4', 28)}</button></div></header>
     <div class="wrap cols"><section class="stack">
       <div><div class="row sp sm"><span>Experiência</span><span>${nf(D.xpIn)} de ${nf(D.xpNeed)}</span></div><div class="bar"><i style="width:${D.xpIn / D.xpNeed * 100}%"></i></div></div>
       ${np ? `<button class="go" data-act="startPlan" data-i="${ni}">Treinar ficha ${LET[ni]}<small>${esc(np.n)}, ${plural(np.items.length, 'exercício', 'exercícios')}</small></button><button class="ghost" data-act="start">Treino livre</button>` : `<button class="go" data-act="start">Começar treino</button>${ws.length ? `<button class="ghost" data-act="repeat" data-id="${esc(ws[0].id)}">Repetir o último treino</button>` : ''}<button class="ghost" data-act="goPlans">Montar minhas fichas A a E</button>`}
@@ -54,7 +54,7 @@ const VIEW = {
         <li><h3>Cada exercício sobe um status</h3><p class="dim">Supino dá Força, corrida dá Energia, saltos dão Agilidade e séries longas dão HP. Os status liberam equipamentos, habilidades e 14 classes.</p></li>
         <li><h3>Lute com o que você construiu</h3><p class="dim">Enfrente monstros quando quiser. A Energia que paga os golpes vem do cardio e de pular o descanso.</p></li></ul>`}
       ${!demo && ws.length < 3 ? '<button class="ghost" data-act="demoOn">Ver com 6 meses de treino de exemplo</button>' : ''}
-      <p class="sm dim" id="sync">${syncText()}</p>${demo ? '' : '<button class="ghost" data-act="data">Levar ou trazer meus dados</button>'}</section></div>`;
+      <p class="sm dim" id="sync">${syncText()}</p>${demo ? '' : '<button class="ghost" data-act="config">Configurações e exportar dados</button>'}</section></div>`;
   },
 
   evolucao() {
@@ -89,7 +89,7 @@ const VIEW = {
           ${ok ? '' : `<div class="sm">${Object.entries(c.req).map(([a, v]) => `<div class="row sp"><span>${ATTRS[a].n}</span><span>${D.base[a] >= v ? '✓ ' : ''}${Math.min(D.base[a], v)} de ${v}</span></div>`).join('')}${c.prs ? `<div class="row sp"><span>Recordes</span><span>${Math.min(D.prs.length, c.prs)} de ${c.prs}</span></div>` : ''}</div>`}
           ${setLine(k)}<button data-act="cls" data-id="${k}" ${ok && !on ? '' : 'disabled'}>${on ? 'Em uso' : ok ? 'Usar classe' : 'Bloqueada'}</button></div></section>`; }).join('')}</div>`,
     };
-    return `<div class="wrap"><div class="row"><canvas data-hero class="spr"></canvas><div class="grow stack"><h1>${esc(h.name || 'Aventureiro')}</h1><p>${D.clsName}, nível ${D.level}</p><button class="ghost" data-act="name">Mudar nome</button></div></div>
+    return `<div class="wrap"><div class="row"><canvas data-hero class="spr"></canvas><div class="grow stack"><h1>${esc(h.name || 'Aventureiro')}</h1><p>${D.clsName}, nível ${D.level}</p><button class="ghost" data-act="config">Configurações</button></div></div>
       <div class="opts subs">${[['fund', 'Status'], ['hab', 'Habilidades'], ['cls', 'Classes'], ['est', 'Estados']].map(([k, l]) => `<button class="${ui.sub === k ? 'sel' : ''}" data-act="sub" data-id="${k}" aria-pressed="${ui.sub === k}">${l}${k === 'hab' && canSpend() ? '<i class="dot" title="Pontos para usar"></i>' : ''}</button>`).join('')}</div>${(SUB[ui.sub] || SUB.fund)()}</div>`;
   },
 
@@ -489,6 +489,15 @@ const saveRest = id => { const t = readClock($('#rt').value), a = readClock($('#
 const pid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const addPlan = (n, items) => { const P = hero().plans; P.push({ id: pid(), n, items }); ui.plan = P.length - 1; saveHero(); };
 
+// ---------- Exportar e importar ----------
+const downloads = window.claude?.use ? Promise.resolve(claude.use('downloads')).catch(() => null) : null;
+const named = o => Object.fromEntries(Object.entries(ATTRS).map(([k, a]) => [a.n, o[k]]));
+const dataText = () => Store.copy({ nivel: D.level, classe: D.clsName, status: named(D.own), statusComEquipamento: named(D.attrs), combate: { vida: D.fight.hp, dano: D.fight.atk, defesa: D.fight.armor, energia: D.fight.en }, treinos: list().length, fichas: hero().plans.length, recordes: D.prs.length });
+function dataLoad(text) {
+  const n = Store.paste(text); if (n === null) return toast('Isso não é uma exportação completa do RPG Treino.');
+  sheet.close(); render(); toast(n ? `${plural(n, 'treino chegou', 'treinos chegaram')} com o seu herói.` : 'Herói atualizado. Nenhum treino novo.');
+}
+
 const ACT = {
   close() { sheet.close(); },
   start() { setDraft(newDraft()); render(); ACT.pick(); },
@@ -557,10 +566,28 @@ const ACT = {
     it.up = q.to; for (const s of it.sets) if (isWork(s) && !s.ok) { s.a = showN(q.to); delete s.r; }
     setDraft(d); render(); toast(`Carga de ${nf(q.to, 2)} kg nas séries de trabalho.`);
   },
-  data() {
-    open(`<h2>Levar ou trazer meus dados</h2><p class="sm">Use para passar treinos, fichas e herói deste endereço para outro, ou para guardar uma cópia.</p>
-      <h3>Levar</h3><textarea id="dout" rows="3" readonly aria-label="Seus dados">${esc(Store.copy())}</textarea><button class="go" data-act="dataCopy">Copiar meus dados</button>
-      <h3>Trazer</h3><textarea id="din" rows="3" autocomplete="off" spellcheck="false" aria-label="Dados copiados" placeholder="Cole aqui os dados copiados"></textarea><button data-act="dataPaste">Trazer para este app</button><p class="sm dim">Junta com o que já está aqui, sem apagar nada.</p><button data-act="close">Fechar</button>`);
+  config() {
+    open(`<h2>Configurações</h2>
+      <h3>Herói</h3><button data-act="name">Mudar nome</button><button data-act="rankCfg">Peso e tabela dos rankings</button>
+      ${demo ? '<p class="sm dim">Saia da demonstração para exportar ou importar seus dados.</p>' : `<h3>Seus dados</h3><p class="sm">${plural(list().length, 'treino', 'treinos')}, ${plural(hero().plans.length, 'ficha', 'fichas')} e seu herói, com status, itens e progresso. ${syncText()}</p>
+      <button class="go" data-act="dataSave">Exportar meus dados</button>
+      ${getDraft() ? '<p class="sm dim">O treino em andamento só entra depois de finalizado.</p>' : ''}
+      <label class="filebtn">Importar um arquivo<input type="file" id="dfile" accept=".json,application/json"></label>
+      <p class="sm dim">Importar junta o arquivo com o que já está aqui, sem apagar nada. Se os dois tiverem fichas, ficam as daqui.</p>
+      <details><summary>Copiar e colar em vez de usar arquivo</summary><div class="stack"><textarea id="dout" rows="3" readonly aria-label="Seus dados">${esc(dataText())}</textarea><button data-act="dataCopy">Copiar meus dados</button><textarea id="din" rows="3" autocomplete="off" spellcheck="false" aria-label="Dados copiados" placeholder="Cole aqui os dados copiados"></textarea><button data-act="dataPaste">Importar o texto colado</button></div></details>`}
+      <button data-act="close">Fechar</button>`);
+  },
+  async dataSave() {
+    const filename = `rpg-treino-${today()}.json`, data = dataText();
+    if (window.claude?.use) {
+      const dl = await downloads;
+      if (!dl) return toast('Aqui não dá para salvar arquivos. Use a opção de copiar e colar.');
+      try { await dl.save({ filename, data }); } catch (e) { return toast(e?.code === 'declined' ? 'O arquivo não foi salvo.' : 'Aqui não dá para salvar arquivos. Use a opção de copiar e colar.'); }
+    } else {
+      const a = document.createElement('a'), url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+      a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    toast(`Dados exportados em ${filename}.`);
   },
   async dataCopy() {
     const t = $('#dout'); t.focus(); t.select();
@@ -570,8 +597,7 @@ const ACT = {
   },
   dataPaste() {
     const v = $('#din').value.trim(); if (!v) { $('#din').focus(); return toast('Cole os dados no campo primeiro.'); }
-    const n = Store.paste(v); if (n === null) return toast('Esse texto não é uma cópia completa do RPG Treino.');
-    sheet.close(); render(); toast(n ? `${plural(n, 'treino chegou', 'treinos chegaram')} com o seu herói.` : 'Herói atualizado. Nenhum treino novo.');
+    dataLoad(v);
   },
   rankCfg() {
     const h = hero();
@@ -729,6 +755,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'wdate') { const d = getDraft(); if (t.value && t.value <= today()) { d.date = t.value; d.dated = true; setDraft(d); } else t.value = d.date; }
   if (t.id === 'goal') { hero().goal = +t.value; saveHero(); render(); }
+  if (t.id === 'dfile' && t.files[0]) { const f = t.files[0]; t.value = ''; f.size > 2e7 ? toast('Esse arquivo é grande demais para ser uma exportação.') : f.text().then(dataLoad, () => toast('Não consegui ler esse arquivo.')); }
   if (t.id === 'exsel') { ui.ex = t.value; render(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nm') ACT.saveName(); if (e.key === 'Enter' && e.target.id === 'pn') ACT.savePlan(); if (e.key === 'Enter' && /^r[ta]$/.test(e.target.id)) $('#sheet .go')?.click(); });
