@@ -343,6 +343,7 @@ const REGIONS = [
   { n: 'Floresta do Poente', scene: 'forest', gate: null },
   { n: 'Minas de Cristal', scene: 'mine', gate: { prs: 5, weeks: 2 } },
   { n: 'Coroa de Fogo', scene: 'volcano', gate: { prs: 20, weeks: 6 } },
+  { n: 'Laboratório Mutante', scene: 'lab', gate: { prs: 35, weeks: 10 }, soon: 'Os mutantes ainda estão nos tanques. Os inimigos desta região chegam em breve.' },
 ];
 
 const TEST_OPEN = true; // modo de teste: todas as regiões, monstros e chefes ficam liberados. Trocar para false devolve o caminho normal
@@ -374,7 +375,7 @@ const STAGES = [
   { r: 1, n: 'Rato Treinado', sub: 1, hp: 4000, atk: 100, gold: 270, drop: 'colar-rato-treinado' },
 ];
 // Caminho de cada região. O último é o chefe, que abre a próxima região
-const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14]];
+const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], []];
 
 const SLOTS = { cabeca: 'Cabeça', armadura: 'Peito', bracos: 'Braços', pernas: 'Pernas', arma: 'Arma', amuleto: 'Colar', anel1: 'Anel 1', anel2: 'Anel 2', anel3: 'Anel 3' };
 const RINGS = ['anel1', 'anel2', 'anel3']; // item de anel tem slot 'anel' e serve em qualquer um dos três espaços
