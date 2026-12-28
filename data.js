@@ -343,7 +343,7 @@ const REGIONS = [
   { n: 'Floresta do Poente', scene: 'forest', gate: null },
   { n: 'Minas de Cristal', scene: 'mine', gate: { prs: 5, weeks: 2 } },
   { n: 'Coroa de Fogo', scene: 'volcano', gate: { prs: 20, weeks: 6 } },
-  { n: 'Laboratório Mutante', scene: 'lab', gate: { prs: 35, weeks: 10 }, soon: 'Os mutantes ainda estão nos tanques. Os inimigos desta região chegam em breve.' },
+  { n: 'Laboratório Mutante', scene: 'lab', gate: { prs: 35, weeks: 10 }, soon: 'Mais mutantes e o chefe desta região ainda estão nos tanques.' },
 ];
 
 const TEST_OPEN = true; // modo de teste: todas as regiões, monstros e chefes ficam liberados. Trocar para false devolve o caminho normal
@@ -373,9 +373,11 @@ const STAGES = [
   { r: 1, n: 'Fordo', loot: 7, hp: 3250, atk: 85, gold: 240, drop: 'anel-ogro' },
   { r: 1, n: 'Escorpião', loot: 4, hp: 1350, atk: 55, gold: 85, drop: 'anel-escorpiao' },
   { r: 1, n: 'Rato Treinado', sub: 1, hp: 4000, atk: 100, gold: 270, drop: 'colar-rato-treinado' },
+  { r: 3, n: 'Mutante Carmesim', loot: 10, hp: 20000, atk: 330, gold: 400, drop: 'anel-carmesim' },
+  { r: 3, n: 'Colosso Tóxico', sub: 1, loot: 11, hp: 30000, atk: 400, gold: 900, drop: 'colar-ampola' },
 ];
 // Caminho de cada região. O último é o chefe, que abre a próxima região
-const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], []];
+const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], [23, 24]];
 
 const SLOTS = { cabeca: 'Cabeça', armadura: 'Peito', bracos: 'Braços', pernas: 'Pernas', arma: 'Arma', amuleto: 'Colar', anel1: 'Anel 1', anel2: 'Anel 2', anel3: 'Anel 3' };
 const RINGS = ['anel1', 'anel2', 'anel3']; // item de anel tem slot 'anel' e serve em qualquer um dos três espaços
@@ -425,6 +427,8 @@ const ITEMS = Object.fromEntries([
   ['anel-ogro', 'Anel do Fordo', 'anel', '#d8b898', { hp: 2 }, { stage: 20 }],
   ['colar-rato-treinado', 'Medalhão do rato treinado', 'amuleto', '#e0b040', { forca: 2 }, { stage: 22 }],
   ['colar-rato', 'Presa do Lorde Rato', 'amuleto', '#b8b4d0', { forca: 1, hp: 2 }, { stage: 13 }],
+  ['anel-carmesim', 'Anel carmesim', 'anel', '#d83a34', { forca: 2, agilidade: 2 }, { stage: 23 }],
+  ['colar-ampola', 'Ampola mutante', 'amuleto', '#8fe03c', { forca: 3, hp: 2 }, { stage: 24 }],
   ['anel-gigante', 'Anel do gigante', 'anel', '#e8d0c0', { forca: 2, hp: 2 }, { stage: 14 }],
   ['colar-asa', 'Colar de asa', 'amuleto', '#9a6bc2', { agilidade: 1 }, { stage: 1 }],
   ['colar-troll', 'Colar do Troll', 'amuleto', '#5a93a8', { forca: 1 }, { stage: 3 }],
