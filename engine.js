@@ -7,7 +7,7 @@ const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new D
 const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return iso(d); };
 const weekOf = s => addDays(s, -((parseDay(s).getDay() + 6) % 7)); // segunda-feira
 
-const newHero = () => ({ name: '', goal: 3, cls: '', nodes: [], gear: {}, owned: [], gold: 0, cleared: 0, chiefs: [], miss: [], skills: [], bar: [], custom: [], plans: [], rests: {}, ref: '', bw: 0, u: 0 });
+const newHero = () => ({ name: '', goal: 3, cls: '', nodes: [], gear: {}, owned: [], gold: 0, cleared: 0, chiefs: [], won: [], miss: [], skills: [], bar: [], custom: [], plans: [], rests: {}, ref: '', bw: 0, u: 0 });
 
 function exInfo(id, hero) {
   if (EXERCISES[id]) return EXERCISES[id];
@@ -275,11 +275,23 @@ function ranksOf(d, hero) {
   return { list: L, avg: L.length ? Math.round(L.reduce((s, x) => s + x.r, 0) / L.length) : null };
 }
 
-const gateOk = (d, r) => { const g = REGIONS[r].gate; return !g || (d.feat.prs >= g.prs && d.feat.weeks >= g.weeks); };
+const gateOk = (d, r) => { const g = REGIONS[r].gate; return TEST_OPEN || !g || (d.feat.prs >= g.prs && d.feat.weeks >= g.weeks); };
 
 // Caminho: 4 monstros por região e depois o chefe, que abre a próxima. hero.cleared conta os monstros, hero.chiefs guarda os chefes vencidos
-const stageWon = (h, i) => STAGES[i].chief ? (h.chiefs || []).includes(i) : i < h.cleared;
-const stageOpen = (h, i) => stageWon(h, i) || (STAGES[i].chief ? TEST_CHIEFS || h.cleared >= (STAGES[i].r + 1) * 4 : i === h.cleared && (!STAGES[i].r || i % 4 > 0 || stageWon(h, CHIEF + STAGES[i].r - 1)));
+// e hero.won, os monstros vencidos fora da ordem, no modo de teste
+const stageWon = (h, i) => STAGES[i].chief ? (h.chiefs || []).includes(i) : i < h.cleared || (h.won || []).includes(i);
+function winStage(h, i) {
+  if (STAGES[i].chief) { h.chiefs = [...new Set([...h.chiefs || [], i])]; return; }
+  h.won = [...new Set([...h.won || [], i])];
+  joinWon(h);
+}
+// Monstro vencido fora da ordem entra na contagem quando o caminho chega nele
+function joinWon(h) {
+  while ((h.won || []).includes(h.cleared)) h.cleared++;
+  h.won = (h.won || []).filter(x => x > h.cleared);
+  return h;
+}
+const stageOpen = (h, i) => TEST_OPEN || stageWon(h, i) || (STAGES[i].chief ? h.cleared >= (STAGES[i].r + 1) * 4 : i === h.cleared && (!STAGES[i].r || i % 4 > 0 || stageWon(h, CHIEF + STAGES[i].r - 1)));
 
 // Fase do corpo do herói, de 0 a 4: média do desenvolvimento de todos os músculos
 const bodyAvg = d => { const v = Object.values(d.muscle); return v.reduce((s, x) => s + x, 0) / v.length; };

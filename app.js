@@ -130,10 +130,10 @@ const VIEW = {
 
   aventura() {
     const h = hero();
-    return `<div class="wrap"><div class="stack"><div class="row sp"><h1>Aventura</h1><span>${nf(h.gold)} de ouro</span></div><div class="row">${icon('energia', 0, 28)}<span><b>${D.fight.en} de energia</b> <span class="dim sm">na luta, e volta ${D.fight.enr} por turno. Cresce com cardio e descanso pulado.</span></span></div>${TEST_CHIEFS ? '<p class="sm"><b>Modo de teste:</b> os 3 chefes estão liberados.</p>' : ''}${fightCard()}</div>
+    return `<div class="wrap"><div class="stack"><div class="row sp"><h1>Aventura</h1><span>${nf(h.gold)} de ouro</span></div><div class="row">${icon('energia', 0, 28)}<span><b>${D.fight.en} de energia</b> <span class="dim sm">na luta, e volta ${D.fight.enr} por turno. Cresce com cardio e descanso pulado.</span></span></div>${TEST_OPEN ? '<p class="sm"><b>Modo de teste:</b> todos os monstros e chefes estão liberados.</p>' : ''}${fightCard()}</div>
     ${REGIONS.map((R, r) => { const ok = gateOk(D, r); return `<section class="map ${ok ? '' : 'shut'}"><canvas class="bg" data-scene="${R.scene}"></canvas><div class="in"><h2>${R.n}</h2>
       ${ok ? '' : `<div class="gate"><b>Esta região só abre com treino</b><div class="sm">${plural(Math.min(D.feat.prs, R.gate.prs), 'recorde', 'recordes')} de ${R.gate.prs}, ${plural(Math.min(D.feat.weeks, R.gate.weeks), 'semana', 'semanas')} na meta de ${R.gate.weeks}</div></div>`}
-      <div class="foes">${STAGES.map((s, i) => { const on = (ok || s.chief && TEST_CHIEFS) && stageOpen(h, i), won = stageWon(h, i); return s.r !== r ? '' : `<button class="foe ${s.chief ? 'chief' : ''} ${on ? '' : 'hid'} ${on && !won ? 'next' : ''}" data-act="stage" data-id="${i}"><canvas data-foe="${i}"></canvas><span>${s.chief ? '<small>Chefe da região</small>' : ''}${won ? '✓ ' : ''}${on ? s.n : '???'}</span></button>`; }).join('')}</div></div></section>`; }).join('')}</div>`;
+      <div class="foes">${STAGES.map((s, i) => { const on = ok && stageOpen(h, i), won = stageWon(h, i), next = TEST_OPEN ? i === nextFoe() : on && !won; return s.r !== r ? '' : `<button class="foe ${s.chief ? 'chief' : ''} ${on ? '' : 'hid'} ${next ? 'next' : ''}" data-act="stage" data-id="${i}"><canvas data-foe="${i}"></canvas><span>${s.chief ? '<small>Chefe da região</small>' : ''}${won ? '✓ ' : ''}${on ? s.n : '???'}</span></button>`; }).join('')}</div></div></section>`; }).join('')}</div>`;
   },
 };
 
@@ -224,8 +224,10 @@ function rankPanel() {
 function missionList() {
   return `<div class="miss"><h3>Missões</h3>${missionsOf(D, list(), hero()).map(m => { const M = MISSIONS[m.k]; return `<div class="${m.got ? 'got' : ''}">${icon(M.i, 0, 28)}<div><span>${M.n}${m.old ? ' <span class="dim">(semana passada)</span>' : ''}</span>${m.done ? '' : `<div class="bar thin"><i style="width:${m.v / m.goal * 100}%"></i></div>`}</div>${m.got ? '<span class="sm pos">✓ Recebido</span>' : m.done ? `<button class="learn" data-act="claim" data-id="${m.id}">Pegar ${M.gold}</button>` : `<span class="sm dim">${m.v} de ${m.goal}</span>`}</div>`; }).join('')}<p class="sm dim">Cada missão vale 25 de ouro e recomeça toda segunda.</p></div>`;
 }
+const openFoes = () => STAGES.map((s, i) => i).filter(i => !stageWon(hero(), i) && stageOpen(hero(), i));
+const nextFoe = () => openFoes().filter(i => gateOk(D, STAGES[i].r)).sort((a, b) => STAGES[a].hp - STAGES[b].hp)[0];
 function fightCard() {
-  const h = hero(), L = STAGES.map((s, i) => i).filter(i => !stageWon(h, i) && stageOpen(h, i)), i = L.filter(i => gateOk(D, STAGES[i].r)).sort((a, b) => STAGES[a].hp - STAGES[b].hp)[0];
+  const L = openFoes(), i = nextFoe();
   if (i === undefined) { const R = L.length && REGIONS[STAGES[L[0]].r]; return R ? `<div class="panel"><p class="sm dim">Próxima região</p><h2>${R.n}</h2><p class="sm">Abre com treino: ${Math.min(D.feat.prs, R.gate.prs)} de ${R.gate.prs} recordes e ${Math.min(D.feat.weeks, R.gate.weeks)} de ${R.gate.weeks} semanas na meta.</p></div>` : ''; }
   const p = chanceOf(i);
   return `<button class="panel nf" data-act="stage" data-id="${i}"><canvas data-foe="${i}"></canvas><span><span class="sm dim">${STAGES[i].chief ? 'Próxima luta, chefe da região' : 'Próxima luta'}</span><span class="h2">${STAGES[i].n}</span><span class="sm">Chance <b class="${p > .4 ? 'pos' : 'neg'}">${chanceWord(p).toLowerCase()}, ${Math.round(p * 100)}%</b></span></span></button>`;
@@ -324,8 +326,9 @@ let pick = null; // para onde vai o exercício escolhido: draft, plan ou swap
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function pickList(q = '') {
   const all = [...hero().custom.map(c => ex(c.id)), ...Object.values(EXERCISES)], base = pick?.swap && ex(pick.swap), words = norm(q).split(/\s+/).filter(Boolean);
-  const hit = all.filter(e => (!ui.grp || PAT[e.branch].g === ui.grp || ui.grp === 'attr:' + PAT[e.branch].a) && words.every(w => norm([e.n, e.alias, PAT[e.branch].g, ATTRS[PAT[e.branch].a].n, ...e.p.map(m => MUSCLES[m])].join(' ')).includes(w)));
-  if (base && !q && !ui.grp) hit.sort((a, b) => (b.branch === base.branch) - (a.branch === base.branch) || b.p.filter(m => base.p.includes(m)).length - a.p.filter(m => base.p.includes(m)).length);
+  const abc = (a, b) => a.n.localeCompare(b.n, 'pt-BR');
+  const hit = all.filter(e => (!ui.grp || PAT[e.branch].g === ui.grp || ui.grp === 'attr:' + PAT[e.branch].a) && words.every(w => norm([e.n, e.alias, PAT[e.branch].g, ATTRS[PAT[e.branch].a].n, ...e.p.map(m => MUSCLES[m])].join(' ')).includes(w))).sort(abc);
+  if (base && !q && !ui.grp) hit.sort((a, b) => (b.branch === base.branch) - (a.branch === base.branch) || b.p.filter(m => base.p.includes(m)).length - a.p.filter(m => base.p.includes(m)).length || abc(a, b));
   return hit.map(e => `<li><button data-act="info" data-id="${esc(e.id)}"><canvas data-ex="${esc(e.id)}"></canvas><span class="grow"><b>${esc(e.n)}</b><span class="sm dim">${e.p.map(m => MUSCLES[m]).join(', ') || 'Corpo todo'}</span></span>${icon(PAT[e.branch].a, 0, 24)}</button>${pick ? `<button class="plus" data-act="addex" data-id="${esc(e.id)}" aria-label="Escolher ${esc(e.n)}">+</button>` : ''}</li>`).join('') || '<li class="dim">Nenhum exercício encontrado. Você pode criar um.</li>';
 }
 function openPick(q = '') {
@@ -443,7 +446,7 @@ function endFight() {
   const b = battle, s = STAGES[b.stage], h = hero(), win = b.over === 'win'; let body;
   if (win) {
     const firstWin = !stageWon(h, b.stage), gold = firstWin ? s.gold : Math.round(s.gold * .4); h.gold += gold;
-    if (firstWin) { if (s.chief) h.chiefs = [...h.chiefs || [], b.stage]; else h.cleared++; if (!h.owned.includes(s.drop)) h.owned.push(s.drop); }
+    if (firstWin) { winStage(h, b.stage); if (!h.owned.includes(s.drop)) h.owned.push(s.drop); }
     const piece = dropPiece(h.owned, b.stage, D.cls); if (piece) h.owned.push(piece);
     const left = stageLoot(b.stage).filter(id => !h.owned.includes(id)).length;
     body = `<h1>Vitória</h1><p>${s.n} caiu. Você ganhou ${gold} de ouro.</p>${firstWin ? prize(ITEMS[s.drop]) : ''}${piece ? prize(ITEMS[piece]) + `<p class="sm dim">${left ? `${left > 1 ? `Faltam ${left} itens` : 'Falta 1 item'} ${s.chief ? 'desta região' : 'deste monstro'}.` : `Você já tem todos os itens ${s.chief ? 'desta região' : 'deste monstro'}.`}</p>` : ''}`;
@@ -644,7 +647,7 @@ const ACT = {
   buy(b) { const i = ITEMS[b.dataset.id], h = hero(); if (h.gold < i.src.gold) return; h.gold -= i.src.gold; h.owned.push(i.id); const ok = canWear(i, D.reach); if (ok) h.gear = wearItem(worn(), i.id, ui.slot); saveHero(); render(); toast(ok ? `${i.n}: comprado e em uso.` : `${i.n}: comprado. Falta status para usar.`); },
   stage(b) {
     const i = +b.dataset.id, s = STAGES[i], h = hero();
-    if (!gateOk(D, s.r) && !(s.chief && TEST_CHIEFS)) return toast('Esta região só abre com treino.');
+    if (!gateOk(D, s.r)) return toast('Esta região só abre com treino.');
     if (!stageOpen(h, i)) return toast(s.chief ? 'Vença os 4 monstros da região primeiro.' : i === h.cleared ? `Vença o chefe ${STAGES[CHIEF + s.r - 1].n} primeiro.` : 'Vença o monstro anterior primeiro.');
     const p = chanceOf(i), it = ITEMS[s.drop];
     open(`<div class="row"><canvas data-foe="${i}" class="spr foe1"></canvas><div class="grow"><h1>${s.n}</h1><p>${nf(s.hp)} de vida, ${s.atk} de ataque</p>${s.chief ? `<p class="sm">Chefe da região ${REGIONS[s.r].n}</p>` : ''}</div></div>

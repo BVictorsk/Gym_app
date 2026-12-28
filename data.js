@@ -345,7 +345,7 @@ const REGIONS = [
   { n: 'Coroa de Fogo', scene: 'volcano', gate: { prs: 20, weeks: 6 } },
 ];
 
-const TEST_CHIEFS = true; // modo de teste: os 3 chefes ficam liberados sem pré-requisito. Trocar para false devolve o caminho normal
+const TEST_OPEN = true; // modo de teste: todas as regiões, monstros e chefes ficam liberados. Trocar para false devolve o caminho normal
 const CHIEF = 12; // posição do primeiro chefe em STAGES
 const STAGES = [
   { r: 0, n: 'Gosma', art: 'slime', pal: ['#7ccf5a', '#3f8a3c', '#c8f08a'], hp: 65, atk: 6, gold: 20, drop: 'espada-madeira' },

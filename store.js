@@ -63,7 +63,7 @@ const Store = {
   mergeHero(r) {
     const h = this.hero, uni = (a, b) => [...new Set([...(a || []), ...(b || [])])], max = k => Math.max(h[k] || 0, r[k] || 0);
     const custom = Object.values(Object.fromEntries([...(r.custom || []), ...h.custom].map(c => [c.id, c])));
-    return { ...r, ...h, name: h.name || r.name || '', cls: h.cls || r.cls || '', nodes: uni(r.nodes, h.nodes), owned: uni(r.owned, h.owned), gear: { ...r.gear, ...h.gear }, custom, rests: { ...r.rests, ...h.rests }, skills: h.skills?.length ? h.skills : r.skills || [], bar: h.bar?.length ? h.bar : r.bar || [], plans: h.plans?.length ? h.plans : r.plans || [], gold: max('gold'), cleared: max('cleared'), chiefs: uni(r.chiefs, h.chiefs), miss: uni(r.miss, h.miss), ref: h.ref || r.ref || '', bw: h.bw || r.bw || 0, sy: r.u };
+    return joinWon({ ...r, ...h, name: h.name || r.name || '', cls: h.cls || r.cls || '', nodes: uni(r.nodes, h.nodes), owned: uni(r.owned, h.owned), gear: { ...r.gear, ...h.gear }, custom, rests: { ...r.rests, ...h.rests }, skills: h.skills?.length ? h.skills : r.skills || [], bar: h.bar?.length ? h.bar : r.bar || [], plans: h.plans?.length ? h.plans : r.plans || [], gold: max('gold'), cleared: max('cleared'), chiefs: uni(r.chiefs, h.chiefs), won: uni(r.won, h.won), miss: uni(r.miss, h.miss), ref: h.ref || r.ref || '', bw: h.bw || r.bw || 0, sy: r.u });
   },
   take(snap) {
     let changed = false;
