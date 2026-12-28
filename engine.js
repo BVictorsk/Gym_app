@@ -277,21 +277,23 @@ function ranksOf(d, hero) {
 
 const gateOk = (d, r) => { const g = REGIONS[r].gate; return TEST_OPEN || !g || (d.feat.prs >= g.prs && d.feat.weeks >= g.weeks); };
 
-// Caminho: 4 monstros por região e depois o chefe, que abre a próxima. hero.cleared conta os monstros, hero.chiefs guarda os chefes vencidos
-// e hero.won, os opcionais vencidos e, no modo de teste, os vencidos fora da ordem
-const stageWon = (h, i) => STAGES[i].chief ? (h.chiefs || []).includes(i) : i < h.cleared || (h.won || []).includes(i);
+// Cada inimigo abre quando o anterior do caminho cai, e a região abre com o chefe da anterior. Quem já venceu alguém de uma região não é travado fora dela.
+// Progresso salvo: hero.cleared conta os primeiros de STAGES (só os 12 comuns), hero.chiefs guarda 12 a 14 e hero.won, os demais
+const OLD_CHIEF = i => i >= 12 && i <= 14;
+const stageWon = (h, i) => OLD_CHIEF(i) ? (h.chiefs || []).includes(i) : i < h.cleared || (h.won || []).includes(i);
 function winStage(h, i) {
-  if (STAGES[i].chief) { h.chiefs = [...new Set([...h.chiefs || [], i])]; return; }
+  if (OLD_CHIEF(i)) { h.chiefs = [...new Set([...h.chiefs || [], i])]; return; }
   h.won = [...new Set([...h.won || [], i])];
   joinWon(h);
 }
-// Monstro vencido fora da ordem entra na contagem quando o caminho chega nele
+// Monstro vencido fora da ordem entra na contagem quando ela chega nele
 function joinWon(h) {
   while ((h.won || []).includes(h.cleared)) h.cleared++;
   h.won = (h.won || []).filter(x => x > h.cleared);
   return h;
 }
-const stageOpen = (h, i) => TEST_OPEN || stageWon(h, i) || (STAGES[i].after !== undefined ? stageWon(h, STAGES[i].after) : STAGES[i].chief ? h.cleared >= (STAGES[i].r + 1) * 4 : i === h.cleared && (!STAGES[i].r || i % 4 > 0 || stageWon(h, CHIEF + STAGES[i].r - 1)));
+const prevStage = i => { const P = PATHS[STAGES[i].r], k = P.indexOf(i); return k ? P[k - 1] : STAGES[i].r ? PATHS[STAGES[i].r - 1].at(-1) : -1; };
+const stageOpen = (h, i) => TEST_OPEN || stageWon(h, i) || prevStage(i) < 0 || stageWon(h, prevStage(i)) || PATHS[STAGES[i].r][0] === i && PATHS[STAGES[i].r].some(x => stageWon(h, x));
 
 // Fase do corpo do herói, de 0 a 4: média do desenvolvimento de todos os músculos
 const bodyAvg = d => { const v = Object.values(d.muscle); return v.reduce((s, x) => s + x, 0) / v.length; };
@@ -330,7 +332,7 @@ const fullGear = g => Object.fromEntries(Object.keys(SLOTS).map(s => [s, g[s] ||
 const setPieces = c => SET_SLOTS.map(s => `${c}-${s}`);
 const stageSets = i => Object.keys(SETS).filter(c => SETS[c].stage === i);
 // O chefe pode dar qualquer item que falta da região dele
-const stageLoot = i => Object.values(ITEMS).filter(x => x.id !== STAGES[i].drop && (STAGES[i].chief ? STAGES[x.src.stage]?.r === STAGES[i].r : x.src.stage === i || x.set && x.src.stage === STAGES[i].after)).map(x => x.id);
+const stageLoot = i => Object.values(ITEMS).filter(x => x.id !== STAGES[i].drop && (STAGES[i].chief || STAGES[i].sub ? STAGES[x.src.stage]?.r === STAGES[i].r : x.src.stage === i || x.set && x.src.stage === STAGES[i].loot)).map(x => x.id);
 function dropPiece(owned, stage, cls, rnd = Math.random) {
   const all = stageLoot(stage).filter(id => !owned.includes(id)), miss = all.filter(id => ITEMS[id].set), gems = all.filter(id => !ITEMS[id].set);
   if (gems.length && (!miss.length || rnd() < .25)) return gems[Math.floor(rnd() * gems.length)];
@@ -441,6 +443,6 @@ function demoData(today = iso(new Date()), weeks = 26) {
     { id: 'p1', n: 'Peito e ombro', items: [item('supino', 3, 8, 120), item('desenvolvimento', 3, 9, 90), item('triceps-corda', 3, 12, 60)] },
     { id: 'p2', n: 'Costas e corrida', items: [item('puxada', 3, 10, 90), item('remada-curvada', 3, 9, 90), item('rosca-direta', 3, 10, 60), { ...item('corrida', 1, 24, 60), fail: false }] },
   ];
-  const hero = { ...newHero(), name: 'Kael', ref: 'm', bw: 80, cls: 'barbaro', cleared: 4, chiefs: [CHIEF], gold: 280, plans, owned: ['espada-madeira', 'colete', 'dente', 'machado', 'guerreiro-cabeca', 'arqueiro-pernas', 'barbaro-cabeca', 'barbaro-armadura', 'barbaro-pernas', 'barbaro-arma', 'anel-gosma', 'colar-asa'], gear: { cabeca: 'barbaro-cabeca', armadura: 'barbaro-armadura', pernas: 'barbaro-pernas', arma: 'barbaro-arma', amuleto: 'dente', anel1: 'anel-gosma', anel2: 'anel-recorde' }, skills: ['golpe-pesado', 'mao-firme', 'golpes-rapidos', 'pes-leves', 'passo-de-sombra', 'postura-firme', 'pele-grossa', 'respirar', 'folego-longo'], bar: ['golpe-pesado', 'golpes-rapidos', 'respirar'] };
+  const hero = { ...newHero(), name: 'Kael', ref: 'm', bw: 80, cls: 'barbaro', cleared: 4, chiefs: [12], won: [15, 16, 17, 18, 19], gold: 280, plans, owned: ['espada-madeira', 'colete', 'dente', 'machado', 'guerreiro-cabeca', 'arqueiro-pernas', 'barbaro-cabeca', 'barbaro-armadura', 'barbaro-pernas', 'barbaro-arma', 'anel-gosma', 'colar-asa'], gear: { cabeca: 'barbaro-cabeca', armadura: 'barbaro-armadura', pernas: 'barbaro-pernas', arma: 'barbaro-arma', amuleto: 'dente', anel1: 'anel-gosma', anel2: 'anel-recorde' }, skills: ['golpe-pesado', 'mao-firme', 'golpes-rapidos', 'pes-leves', 'passo-de-sombra', 'postura-firme', 'pele-grossa', 'respirar', 'folego-longo'], bar: ['golpe-pesado', 'golpes-rapidos', 'respirar'] };
   return { workouts: out, hero };
 }

@@ -346,12 +346,11 @@ const REGIONS = [
 ];
 
 const TEST_OPEN = true; // modo de teste: todas as regiões, monstros e chefes ficam liberados. Trocar para false devolve o caminho normal
-const CHIEF = 12; // posição do primeiro chefe em STAGES
 const STAGES = [
   { r: 0, n: 'Gosma', art: 'slime', pal: ['#7ccf5a', '#3f8a3c', '#c8f08a'], hp: 65, atk: 6, gold: 20, drop: 'espada-madeira' },
-  { r: 0, n: 'Morcego', art: 'bat', pal: ['#9a6bc2', '#5c3a80', '#d1a8ee'], hp: 90, atk: 9, gold: 30, drop: 'colete' },
-  { r: 0, n: 'Goblin', art: 'goblin', pal: ['#86b84a', '#4b7a2c', '#b9e070'], hp: 130, atk: 15, gold: 40, drop: 'dente' },
-  { r: 0, n: 'Troll do Poente', art: 'goblin', boss: 1, pal: ['#5a93a8', '#2f5a70', '#93cdd9'], hp: 180, atk: 22, gold: 90, drop: 'machado' },
+  { r: 0, n: 'Morcego', art: 'bat', pal: ['#9a6bc2', '#5c3a80', '#d1a8ee'], hp: 80, atk: 7, gold: 25, drop: 'colete' },
+  { r: 0, n: 'Goblin', art: 'goblin', pal: ['#86b84a', '#4b7a2c', '#b9e070'], hp: 110, atk: 9, gold: 40, drop: 'dente' },
+  { r: 0, n: 'Troll do Poente', art: 'goblin', boss: 1, pal: ['#5a93a8', '#2f5a70', '#93cdd9'], hp: 230, atk: 17, gold: 70, drop: 'machado' },
   { r: 1, n: 'Aranha das minas', art: 'spider', pal: ['#c2506a', '#7a2440', '#f08a98'], hp: 1200, atk: 61, gold: 80, drop: 'malha' },
   { r: 1, n: 'Esqueleto', art: 'skull', pal: ['#e8dcc4', '#a08f7c', '#fffaf0'], hp: 1500, atk: 67, gold: 90, drop: 'anel' },
   { r: 1, n: 'Golem de cristal', art: 'golem', pal: ['#58b8b8', '#2b6d78', '#a8f0e4'], hp: 2500, atk: 95, gold: 110, drop: 'martelo' },
@@ -360,19 +359,19 @@ const STAGES = [
   { r: 2, n: 'Cavaleiro sombrio', art: 'knight', pal: ['#6a5a78', '#3a2c48', '#a898b8'], hp: 8800, atk: 203, gold: 180, drop: 'lamina-sombria' },
   { r: 2, n: 'Demônio', art: 'demon', pal: ['#d83c3c', '#881c2c', '#ff8a70'], hp: 13800, atk: 260, gold: 220, drop: 'chama' },
   { r: 2, n: 'Dragão da Coroa', art: 'dragon', boss: 1, pal: ['#e0503c', '#8c2030', '#ffb060'], hp: 22800, atk: 335, gold: 600, drop: 'excalibur' },
-  // Chefes: ficam no fim da lista para não mudar o número dos monstros já salvos. O da região r é CHIEF + r
-  { r: 0, n: 'Harpia de Fogo', chief: 1, hp: 800, atk: 43, gold: 150, drop: 'anel-harpia' },
+  // A posição na lista é o número salvo no progresso, por isso ninguém muda de lugar aqui. A ordem do caminho está em PATHS
+  { r: 0, n: 'Harpia de Fogo', sub: 1, hp: 365, atk: 25, gold: 90, drop: 'anel-harpia' },
   { r: 1, n: 'Lorde Rato', chief: 1, hp: 5000, atk: 143, gold: 320, drop: 'colar-rato' },
   { r: 2, n: 'Gigante de Cinzas', chief: 1, hp: 27000, atk: 365, gold: 1000, drop: 'anel-gigante' },
-  // Opcionais: não travam o caminho. Cada um abre quando o monstro "after" cai, e dá as peças de set daquele monstro
-  { r: 0, n: 'Ladrão Encapuzado', after: 1, hp: 110, atk: 12, gold: 35, drop: 'anel-ladrao' },
-  { r: 0, n: 'Hobgoblin', after: 2, hp: 160, atk: 19, gold: 55, drop: 'anel-hobgoblin' },
-  { r: 0, n: 'Goblin Guerreiro', after: 2, hp: 145, atk: 17, gold: 45, drop: 'colar-guerreiro' },
-  { r: 0, n: 'Rei Goblin', after: 3, hp: 230, atk: 25, gold: 110, drop: 'anel-rei-goblin' },
-  { r: 0, n: 'Frango', after: 0, hp: 75, atk: 7, gold: 25, drop: 'anel-galo' },
+  // Chegaram depois. loot = monstro cujas peças de set este também dá
+  { r: 0, n: 'Ladrão Encapuzado', loot: 1, hp: 50, atk: 5, gold: 15, drop: 'anel-ladrao' },
+  { r: 0, n: 'Hobgoblin', loot: 2, hp: 185, atk: 14, gold: 60, drop: 'anel-hobgoblin' },
+  { r: 0, n: 'Goblin Guerreiro', loot: 2, hp: 140, atk: 11, gold: 50, drop: 'colar-guerreiro' },
+  { r: 0, n: 'Rei Goblin', loot: 3, hp: 275, atk: 20, gold: 80, drop: 'anel-rei-goblin' },
+  { r: 0, n: 'Frango', chief: 1, hp: 545, atk: 40, gold: 100, drop: 'anel-galo' },
 ];
-// Ordem no mapa: do mais fraco ao mais forte, com o chefe no fim
-const foesOf = r => STAGES.map((s, i) => i).filter(i => STAGES[i].r === r).sort((a, b) => !!STAGES[a].chief - !!STAGES[b].chief || STAGES[a].hp - STAGES[b].hp);
+// Caminho de cada região. O último é o chefe, que abre a próxima região
+const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 5, 6, 7, 13], [8, 9, 10, 11, 14]];
 
 const SLOTS = { cabeca: 'Cabeça', armadura: 'Peito', bracos: 'Braços', pernas: 'Pernas', arma: 'Arma', amuleto: 'Colar', anel1: 'Anel 1', anel2: 'Anel 2', anel3: 'Anel 3' };
 const RINGS = ['anel1', 'anel2', 'anel3']; // item de anel tem slot 'anel' e serve em qualquer um dos três espaços
