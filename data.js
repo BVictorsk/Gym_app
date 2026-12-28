@@ -344,6 +344,7 @@ const REGIONS = [
   { n: 'Minas de Cristal', scene: 'mine', gate: { prs: 5, weeks: 2 } },
   { n: 'Coroa de Fogo', scene: 'volcano', gate: { prs: 20, weeks: 6 } },
   { n: 'Laboratório Mutante', scene: 'lab', gate: { prs: 35, weeks: 10 } },
+  { n: 'Terra das Lendas', scene: 'legend', gate: { prs: 55, weeks: 16 } },
 ];
 
 const TEST_OPEN = true; // modo de teste: todas as regiões, monstros e chefes ficam liberados. Trocar para false devolve o caminho normal
@@ -376,9 +377,14 @@ const STAGES = [
   { r: 3, n: 'Mutante Carmesim', loot: 10, hp: 20000, atk: 350, gold: 400, drop: 'anel-carmesim' },
   { r: 3, n: 'Colosso Tóxico', sub: 1, loot: 11, hp: 30000, atk: 400, gold: 900, drop: 'colar-ampola' },
   { r: 3, n: 'Mentzer', chief: 1, loot: 11, hp: 45000, atk: 450, gold: 1500, drop: 'anel-mentzer' },
+  // tag = título próprio no lugar de Subchefe ou Chefe
+  { r: 4, n: 'Sergius', sub: 1, tag: '1ª lenda', loot: 10, hp: 55000, atk: 480, gold: 1800, drop: 'anel-sergius' },
+  { r: 4, n: 'Engelbrecht', sub: 1, tag: '2ª lenda', loot: 11, hp: 67000, atk: 520, gold: 2200, drop: 'colar-engelbrecht' },
+  { r: 4, n: 'Ronnie', sub: 1, tag: '3ª lenda', loot: 10, hp: 82000, atk: 560, gold: 2800, drop: 'anel-ronnie' },
+  { r: 4, n: 'A.R.N.O.L.D', chief: 1, tag: '4ª lenda', loot: 11, hp: 95000, atk: 600, gold: 4000, drop: 'colar-arnold' },
 ];
 // Caminho de cada região. O último é o chefe, que abre a próxima região
-const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], [23, 24, 25]];
+const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], [23, 24, 25], [26, 27, 28, 29]];
 
 const SLOTS = { cabeca: 'Cabeça', armadura: 'Peito', bracos: 'Braços', pernas: 'Pernas', arma: 'Arma', amuleto: 'Colar', anel1: 'Anel 1', anel2: 'Anel 2', anel3: 'Anel 3' };
 const RINGS = ['anel1', 'anel2', 'anel3']; // item de anel tem slot 'anel' e serve em qualquer um dos três espaços
@@ -431,6 +437,10 @@ const ITEMS = Object.fromEntries([
   ['anel-carmesim', 'Anel carmesim', 'anel', '#d83a34', { forca: 2, agilidade: 2 }, { stage: 23 }],
   ['colar-ampola', 'Ampola mutante', 'amuleto', '#8fe03c', { forca: 3, hp: 2 }, { stage: 24 }],
   ['anel-mentzer', 'Anel do Mentzer', 'anel', '#ffc94d', { forca: 3, hp: 3 }, { stage: 25 }],
+  ['anel-sergius', 'Anel da lança de luz', 'anel', '#ffe08a', { forca: 3, agilidade: 3 }, { stage: 26 }],
+  ['colar-engelbrecht', 'Colar do trovão', 'amuleto', '#6fb8ff', { forca: 3, energia: 4 }, { stage: 27 }],
+  ['anel-ronnie', 'Anel do dragão negro', 'anel', '#5a4a58', { forca: 5, hp: 3 }, { stage: 28 }],
+  ['colar-arnold', 'Medalha da lenda', 'amuleto', '#ffc94d', { forca: 5, hp: 5, agilidade: 2 }, { stage: 29 }],
   ['anel-gigante', 'Anel do gigante', 'anel', '#e8d0c0', { forca: 2, hp: 2 }, { stage: 14 }],
   ['colar-asa', 'Colar de asa', 'amuleto', '#9a6bc2', { agilidade: 1 }, { stage: 1 }],
   ['colar-troll', 'Colar do Troll', 'amuleto', '#5a93a8', { forca: 1 }, { stage: 3 }],

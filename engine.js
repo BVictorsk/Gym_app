@@ -332,7 +332,9 @@ const fullGear = g => Object.fromEntries(Object.keys(SLOTS).map(s => [s, g[s] ||
 const setPieces = c => SET_SLOTS.map(s => `${c}-${s}`);
 const stageSets = i => Object.keys(SETS).filter(c => SETS[c].stage === i);
 // O chefe pode dar qualquer item que falta da região dele
-const stageLoot = i => Object.values(ITEMS).filter(x => x.id !== STAGES[i].drop && (STAGES[i].chief || STAGES[i].sub ? STAGES[x.src.stage]?.r === STAGES[i].r || x.set && x.src.stage === STAGES[i].loot : x.src.stage === i || x.set && x.src.stage === STAGES[i].loot)).map(x => x.id);
+// Chefes e subchefes repetem prêmios da região, mas nunca os de quem vem depois no caminho
+const regionLoot = (i, k) => { const P = PATHS[STAGES[i].r]; return P.includes(k) && P.indexOf(k) <= P.indexOf(i); };
+const stageLoot = i => Object.values(ITEMS).filter(x => x.id !== STAGES[i].drop && (STAGES[i].chief || STAGES[i].sub ? regionLoot(i, x.src.stage) || x.set && x.src.stage === STAGES[i].loot : x.src.stage === i || x.set && x.src.stage === STAGES[i].loot)).map(x => x.id);
 function dropPiece(owned, stage, cls, rnd = Math.random) {
   const all = stageLoot(stage).filter(id => !owned.includes(id)), miss = all.filter(id => ITEMS[id].set), gems = all.filter(id => !ITEMS[id].set);
   if (gems.length && (!miss.length || rnd() < .25)) return gems[Math.floor(rnd() * gems.length)];

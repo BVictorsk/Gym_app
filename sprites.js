@@ -334,6 +334,20 @@ function drawScene(c, kind) {
     ridge(60, 5, 3, '#1b3f4c'); for (let x = 0; x < W; x += 6 + r() * 9) { const h = 10 + r() * 28; for (let i = 0; i < h; i++) { const w = (1 - i / h) * 5; R(x - w, i, w * 2, 1, '#0e222c'); } }
     for (let i = 0; i < W / 12; i++) { const x = r() * W, h = 8 + r() * 16, k = r() > .4; for (let j = 0; j < h; j++) { const w = Math.min(3, j * .6 + 1); R(x - w, 82 - h + j, w, 1, k ? '#b8fff0' : '#ffb0c0'); R(x, 82 - h + j, w, 1, k ? '#4fc8b8' : '#d8607c'); } }
     R(0, 80, W, 20, '#3a3444'); R(0, 80, W, 2, '#6f6880'); for (let i = 0; i < W / 3; i++) R(r() * W, 84 + r() * 14, 3, 1, '#28222f');
+  } else if (kind === 'legend') {
+    ['#1b1440', '#2c1c56', '#4a2a68', '#7a3f70', '#b8646a', '#e89a5c', '#ffd27a'].forEach((k, i) => R(0, i * 11, W, 12, k));
+    for (let i = 0; i < W / 4; i++) R(r() * W, r() * 30, 1, 1, r() > .5 ? '#fff2c4' : '#b8a0e0');
+    const m = Math.round(W * .5);
+    ridge(66, 4, 3, '#6a3a62'); ridge(73, 3, 3, '#4a2850');
+    // templo ao fundo
+    for (let i = 0; i < 9; i++) R(m - 3 - i * 3, 34 + i, 6 + i * 6, 1, i % 4 ? '#e8cf9c' : '#fff0c8'); R(m - 30, 43, 60, 4, '#c8a878'); R(m - 30, 43, 60, 1, '#fff0c8'); R(m - 26, 47, 52, 27, '#5a3458');
+    for (let x = -26; x <= 22; x += 8) { R(m + x, 47, 4, 27, '#d8bc8c'); R(m + x, 47, 1, 27, '#fff0c8'); R(m + x + 3, 47, 1, 27, '#a07c68'); } R(m - 3, 55, 6, 19, '#ffd46a'); R(m - 1, 57, 2, 17, '#fff6d0');
+    for (let i = 0; i < 3; i++) { R(m - 32 - i * 3, 74 + i * 2, 64 + i * 6, 2, ['#e8cf9c', '#c8a878', '#a88868'][i]); }
+    // colunas e tochas da frente
+    for (let x = m % 46 - 46; x < W + 8; x += 46) { if (Math.abs(x + 5 - m) < 36) continue;
+      R(x - 3, 12, 16, 3, '#f4e4c0'); R(x - 1, 15, 12, 3, '#c0a084'); R(x, 18, 10, 58, '#d8c4a4'); R(x, 18, 2, 58, '#fff4dc'); R(x + 4, 18, 1, 58, '#a88c7c'); R(x + 7, 18, 3, 58, '#9c7c78'); R(x - 2, 76, 14, 4, '#e0ccaa'); R(x - 2, 76, 14, 1, '#fff4dc');
+      R(x + 19, 64, 8, 3, '#8a5a34'); R(x + 22, 67, 2, 13, '#5e3c38'); R(x + 20, 59, 6, 5, '#ff8a34'); R(x + 21, 55, 4, 7, '#ffc94d'); R(x + 22, 57, 2, 5, '#fff6d0'); }
+    R(0, 80, W, 20, '#8c7078'); R(0, 80, W, 2, '#f0dcb4'); R(0, 88, W, 1, '#6c5464'); for (let x = -6; x < W; x += 17) { R(x, 82, 1, 6, '#6c5464'); R(x + 8, 89, 1, 11, '#6c5464'); R(x + 2, 83, 5, 1, '#b0929a'); }
   } else if (kind === 'lab') {
     ['#0d2024', '#102a2c', '#143633', '#18423a', '#1e5042', '#26604a'].forEach((k, i) => R(0, i * 14, W, 15, k));
     for (let x = 0; x < W; x += 22) { R(x, 0, 1, 80, '#0b1a1e'); R(x + 1, 0, 1, 80, '#235046'); } R(0, 27, W, 1, '#0b1a1e'); R(0, 54, W, 1, '#0b1a1e');

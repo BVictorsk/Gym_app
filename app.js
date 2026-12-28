@@ -225,7 +225,7 @@ function missionList() {
   return `<div class="miss"><h3>Missões</h3>${missionsOf(D, list(), hero()).map(m => { const M = MISSIONS[m.k]; return `<div class="${m.got ? 'got' : ''}">${icon(M.i, 0, 28)}<div><span>${M.n}${m.old ? ' <span class="dim">(semana passada)</span>' : ''}</span>${m.done ? '' : `<div class="bar thin"><i style="width:${m.v / m.goal * 100}%"></i></div>`}</div>${m.got ? '<span class="sm pos">✓ Recebido</span>' : m.done ? `<button class="learn" data-act="claim" data-id="${m.id}">Pegar ${M.gold}</button>` : `<span class="sm dim">${m.v} de ${m.goal}</span>`}</div>`; }).join('')}<p class="sm dim">Cada missão vale 25 de ouro e recomeça toda segunda.</p></div>`;
 }
 const openFoes = () => STAGES.map((s, i) => i).filter(i => !stageWon(hero(), i) && stageOpen(hero(), i));
-const bossName = s => s.chief ? 'Chefe da região' : s.sub ? 'Subchefe da região' : '';
+const bossName = s => s.tag ? s.tag : s.chief ? 'Chefe da região' : s.sub ? 'Subchefe da região' : '';
 const nextFoe = () => PATHS.flat().find(i => openFoes().includes(i) && gateOk(D, STAGES[i].r));
 function fightCard() {
   const L = openFoes(), i = nextFoe();
@@ -677,7 +677,7 @@ const ACT = {
     if (!gateOk(D, s.r)) return toast('Esta região só abre com treino.');
     if (!stageOpen(h, i)) return toast(`Vença ${STAGES[prevStage(i)].n} primeiro.`);
     const p = chanceOf(i), it = ITEMS[s.drop];
-    open(`<div class="row"><canvas data-foe="${i}" class="spr foe1"></canvas><div class="grow"><h1>${s.n}</h1><p>${nf(s.hp)} de vida, ${s.atk} de ataque</p>${bossName(s) ? `<p class="sm">${bossName(s)} ${REGIONS[s.r].n}</p>` : ''}</div></div>
+    open(`<div class="row"><canvas data-foe="${i}" class="spr foe1"></canvas><div class="grow"><h1>${s.n}</h1><p>${nf(s.hp)} de vida, ${s.atk} de ataque</p>${bossName(s) ? `<p class="sm">${bossName(s)}${s.tag ? ',' : ''} ${REGIONS[s.r].n}</p>` : ''}</div></div>
       <div><div class="row sp sm"><span>Sua chance de vencer</span><span>${chanceWord(p)}, ${Math.round(p * 100)}%</span></div><div class="bar"><i style="width:${p * 100}%;background:${p > .4 ? 'var(--gain)' : 'var(--hot)'}"></i></div></div>
       ${p < .4 ? '<p class="sm dim">Treine para subir status, aprenda habilidades ou troque classe e equipamento.</p>' : ''}
       ${D.states.length ? `<p class="sm">Estados ajudando: ${D.states.map(s => STATES[s.k].n).join(', ')}.</p>` : ''}
