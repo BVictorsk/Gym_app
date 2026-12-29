@@ -80,10 +80,10 @@ const VIEW = {
   heroi() {
     const h = hero(), F = D.fight;
     const SUB = {
-      fund: () => `<div class="wrap cols" style="padding:0">${bodyPanel()}${trophyPanel()}${Object.entries(ATTRS).map(([k, a]) => { const lo = pointsFor(D.base[k]), hi = pointsFor(D.base[k] + 1), top = Object.values(EXERCISES).filter(e => PAT[e.branch].a === k); return `<section class="panel"><div class="attr">${icon(k, 0, 40)}<div><h2>${a.n}</h2><span class="sm dim">${nf(D.pts[k])} pontos no total</span></div>${statVal(k)}</div>
+      fund: () => `<div class="wrap cols" style="padding:0">${bodyPanel()}${trophyPanel()}${powerPanels()}${Object.entries(ATTRS).map(([k, a]) => { const lo = pointsFor(D.base[k]), hi = pointsFor(D.base[k] + 1), top = Object.values(EXERCISES).filter(e => PAT[e.branch].a === k); return `<section class="panel"><div class="attr">${icon(k, 0, 40)}<div><h2>${a.n}</h2><span class="sm dim">${nf(D.pts[k])} pontos no total</span></div>${statVal(k)}</div>
           <div><div class="bar"><i style="width:${Math.max(0, (D.pts[k] - lo) / (hi - lo) * 100)}%;background:${ATTR_COLOR[k]}"></i></div><div class="row sp sm"><span>Nível ${D.base[k]} no treino</span><span>faltam ${nf(Math.max(.1, hi - D.pts[k]))}</span></div></div><p class="sm">${a.d}${statNote(k)}</p>
           <ul class="perks">${a.perks.map(([lv, b, v]) => `<li class="${D.base[k] >= lv ? 'on' : ''}"><b>${lv}</b><span>${BONUS[b](v)}</span></li>`).join('')}</ul>${top.length ? `<button data-act="byAttr" data-id="${k}">Ver exercícios de ${a.n}</button>` : ''}</section>`; }).join('')}
-          <section class="panel"><h2>Em combate</h2><div class="stats">${[['Vida', F.hp], ['Dano', F.atk], ['Defesa', F.armor], ['Energia', F.en], ['Energia por turno', '+' + F.enr], ['Cura por turno', F.regen], ['Crítico', F.crit + '%'], ['Golpe duplo', F.dbl + '%'], ['Esquiva', F.dodge + '%'], ['Dano segurado', Math.round((1 - (1 - armorCut(F.armor)) * (1 - F.def / 100)) * 100) + '%'], ['Habilidades', '+' + Math.round(F.spec * 100 - 100) + '%']].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></section></div>`,
+          <section class="panel"><h2>Em combate</h2><div class="stats">${[['Vida', F.hp], ['Energia', F.en], ['Energia por turno', '+' + F.enr], ['Cura por turno', F.regen], ['Crítico', F.crit + '%'], ['Golpe duplo', F.dbl + '%'], ['Esquiva', F.dodge + '%'], ['Dano segurado', Math.round((1 - (1 - armorCut(F.armor)) * (1 - F.def / 100)) * 100) + '%'], ['Habilidades', '+' + Math.round(F.spec * 100 - 100) + '%']].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></section></div>`,
       hab: () => skillPanel(),
       est: () => `<div class="panel"><h2>Estados</h2><p class="sm dim">O jeito que você treina muda seu herói por alguns dias. Marque ✓ logo que terminar cada série para o app medir seu ritmo.</p>${Object.keys(STATES).map(k => stateRow(D.states.find(s => s.k === k) || { k })).join('')}</div>`,
       cls: () => `<div class="wrap cols" style="padding:0">${Object.entries(CLASSES).sort((a, b) => (b[0] === D.cls) - (a[0] === D.cls) || !!D.can[b[0]] - !!D.can[a[0]]).map(([k, c]) => { const ok = D.can[k], on = D.cls === k; return `<section class="panel clsc ${ok ? '' : 'no'}"><canvas data-cls="${k}" class="spr"></canvas><div class="stack" style="gap:6px"><h2>${c.n}</h2><p class="sm">${c.d} ${BONUS[c.pas[0]](c.pas[1]).replace(/^c/, 'C')}.</p><p class="sm dim">${c.spec.n} (${CLASS_EN} de energia): ${c.spec.d}</p>
@@ -107,8 +107,8 @@ const VIEW = {
         ${own.length ? `<div>${own.map(i => itemRow(i, s)).join('')}</div>` : `<p class="sm dim">Você ainda não tem nada para este espaço. Vença monstros ou compre na loja.</p>`}
         ${shop.length ? `<h3>Na loja</h3><div>${shop.map(i => itemRow(i, s)).join('')}</div>` : ''}
         ${miss.length ? `<details ${ui.miss ? 'open' : ''}><summary data-act="miss">Ver ${plural(miss.length, 'item que falta', 'itens que faltam')}</summary><div>${miss.map(i => itemRow(i, s)).join('')}</div></details>` : ''}</section>
-      <section class="panel"><div class="four">${Object.entries(ATTRS).map(([k, a]) => `<div>${icon(k, 0, 24)}${statVal(k)}<span>${a.n}</span></div>`).join('')}</div><p class="sm dim">Entre parênteses, o que o equipamento soma ou tira.</p>
-        <p class="sm">Dano da arma: <b>${D.dano}</b>. Defesa: <b>${D.defesa}</b>, segura ${Math.round(armorCut(F.armor) * 100)}% do dano.${D.peso ? ` O peso tira <span class="neg">${D.peso} de Agilidade</span>.` : ''}</p>${lost().length ? `<p class="sm neg">Guardado por falta de nível de músculo: ${lost().map(iname).join(', ')}.</p>` : ''}</section></div>`;
+      <section class="panel"><div class="four sx">${Object.entries(ATTRS).map(([k, a]) => `<div>${icon(k, 0, 24)}${statVal(k)}<span>${a.n}</span></div>`).join('')}${Object.values(POWER).map(([n, ic, f]) => `<div>${icon(ic, ic === 'arma' ? '#ffc94d' : '#9fc4ff', 24)}<b class="stv">${nf(F[f])}</b><span>${n}</span></div>`).join('')}</div><p class="sm dim">Entre parênteses, o que o equipamento soma ou tira. Ataque e Defesa já contam status e equipamento.</p>
+        <p class="sm">A arma soma <b>${D.dano}</b> de dano. A defesa segura ${Math.round(armorCut(F.armor) * 100)}% do dano.${D.peso ? ` O peso tira <span class="neg">${D.peso} de Agilidade</span>.` : ''}</p>${lost().length ? `<p class="sm neg">Guardado por falta de nível de músculo: ${lost().map(iname).join(', ')}.</p>` : ''}</section></div>`;
   },
 
   // A árvore é a própria ficha: cada exercício é um galho que cresce com a maestria
@@ -167,6 +167,15 @@ const syncText = () => demo ? '' : { local: 'Salvo neste navegador.', sync: 'Sal
 const plusText = st => Object.entries(st).map(([a, v]) => `+${v} ${ATTRS[a].n}`).join(', ');
 // Valor do herói (treino, maestria e conquistas) e, entre parênteses, o que o equipamento soma ou tira
 const statVal = k => { const v = D.attrs[k] - D.own[k]; return `<b class="stv" aria-label="${D.own[k]}, ${v < 0 ? 'menos' : 'mais'} ${Math.abs(v)} do equipamento">${D.own[k]}<small class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">(${v < 0 ? '−' : '+'}${Math.abs(v)})</small></b>`; };
+// Ataque = dano de um golpe normal; Defesa = pontos que seguram dano. Os dois já contam status e equipamento. bare = o mesmo herói sem equipamento
+const POWER = { ataque: ['Ataque', 'arma', 'atk'], defesa: ['Defesa', 'escudo', 'armor'] };
+function powerPanels() {
+  const bare = derive(list(), { ...hero(), gear: {} }).fight, F = D.fight, note = {
+    ataque: `É o dano base de cada golpe: Força, nível, arma e bônus de dano. O golpe varia 10% para mais ou para menos, e as habilidades multiplicam esse valor.`,
+    defesa: `Vem das armaduras, do escudo e do cinturão, e cresce com o HP. Hoje segura ${Math.round(armorCut(F.armor) * 100)}% do dano recebido.`,
+  };
+  return Object.entries(POWER).map(([k, [n, ic, f]]) => { const e = F[f] - bare[f]; return `<section class="panel"><div class="attr">${icon(ic, k === 'ataque' ? '#ffc94d' : '#9fc4ff', 40)}<div><h2>${n}</h2><span class="sm dim">${nf(bare[f])} do herói, ${e < 0 ? '−' : '+'}${nf(Math.abs(e))} do equipamento</span></div><b class="stv">${nf(F[f])}</b></div><p class="sm">${note[k]}</p></section>`; }).join('');
+}
 const statNote = k => { const m = D.own[k] - D.base[k] - D.tro, j = D.attrs[k] - D.own[k] + (k === 'agilidade' ? D.peso : 0), l = [m && `+${m} de maestria`, D.tro && `+${D.tro} de conquistas`, j > 0 && `+${j} de equipamento`, k === 'agilidade' && D.peso && `−${D.peso} do peso do equipamento`].filter(Boolean); return l.length ? ` Hoje: ${l.join(', ')}.` : ''; };
 // O que o item faz com os status de hoje, e a conta por trás
 function itemText(i) {
