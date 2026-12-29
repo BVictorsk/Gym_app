@@ -409,6 +409,8 @@ const TROPHIES = [{ stage: 19, n: 'Shape: Frango', v: 5 }, { stage: 13, n: 'Rato
 const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], [30, 31, 32, 23, 24, 25], [26, 27, 28, 29]];
 
 const SLOTS = { cabeca: 'Cabeça', armadura: 'Peito', bracos: 'Braços', pernas: 'Pernas', arma: 'Arma', escudo: 'Escudo', cinturao: 'Cinturão', amuleto: 'Colar', anel1: 'Anel 1', anel2: 'Anel 2', anel3: 'Anel 3' };
+// Ouro por dia de treino, e a chance, em %, de um monstro já vencido dar uma peça de set (é o único prêmio de repetir a luta)
+const TRAIN_GOLD = 100, REDROP = 15;
 // Melhoria com ouro. UP_FAIL[n] = chance de falha, em %, ao tentar passar de +n para +n+1. Falhar gasta o ouro e mantém o nível.
 // Cada nível dá UP_PCT% a mais de dano ou defesa (no mínimo 1). Anel e colar dão UP_JEWEL% de dano e de vida
 const UP_FAIL = [1, 3, 9, 20, 35, 40, 55, 70, 80, 95], UP_MAX = UP_FAIL.length, UP_PCT = 8, UP_JEWEL = 1, UP_JEWEL_BASE = 80;

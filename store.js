@@ -21,8 +21,9 @@ function cleanHero(r) {
   h.name = okText(h.name, 20); h.goal = Math.round(okNum(h.goal, 7, 1)); h.gold = Math.floor(okNum(h.gold, 1e9)); h.cleared = Math.floor(okNum(h.cleared, 12)); h.bw = h.bw >= 30 && h.bw <= 250 ? h.bw : 0; h.u = okTime(h.u); h.bk = okNum(h.bk, Date.now()); h.bkz = okNum(h.bkz, Date.now());
   if (!has(CLASSES, h.cls)) h.cls = ''; if (!['m', 'f'].includes(h.ref)) h.ref = '';
   for (const k of ['chiefs', 'won']) h[k] = uniq(h[k], i => Number.isInteger(i) && STAGES[i]);
-  for (const k of ['nodes', 'miss']) h[k] = uniq(h[k], i => typeof i === 'string');
+  for (const k of ['nodes', 'miss', 'pay']) h[k] = uniq(h[k], i => typeof i === 'string');
   h.owned = uniq(h.owned, i => has(ITEMS, i)); h.skills = uniq(h.skills, i => has(SKILLS, i)); h.bar = uniq(h.bar, i => has(SKILLS, i)).slice(0, BAR);
+  STAGES.forEach((_, i) => { if (stageWon(h, i)) for (const x of stageExtras(i)) if (!h.owned.includes(x)) h.owned.push(x); }); // quem venceu antes da v10.8 recebe o que hoje vem na primeira vitória
   h.gear = keep(h.gear, (k, v) => v === '' || has(ITEMS, v)); h.up = Object.fromEntries(Object.keys(h.up).filter(i => has(ITEMS, i) && upOf(h, i)).map(i => [i, upOf(h, i)]));
   h.custom = h.custom.filter(c => okObj(c) && okId(c.id) && typeof c.n === 'string' && has(PAT, c.branch) && ['load', 'reps', 'sec', 'min', 'run'].includes(c.kind)).map(c => ({ ...c, n: c.n.slice(0, 40) }));
   h.rests = Object.fromEntries(Object.entries(h.rests).filter(([k, v]) => okId(k) && okObj(v) && [v.t, v.a].every(n => typeof n === 'number' && isFinite(n))).map(([k, v]) => [k, { t: okNum(v.t, 900), a: okNum(v.a, 900) }]));
@@ -110,7 +111,7 @@ const Store = {
   mergeHero(r) {
     const h = this.hero, uni = (a, b) => [...new Set([...(a || []), ...(b || [])])], max = k => Math.max(h[k] || 0, r[k] || 0);
     const custom = Object.values(Object.fromEntries([...(r.custom || []), ...h.custom].map(c => [c.id, c])));
-    return joinWon({ ...r, ...h, name: h.name || r.name || '', cls: h.cls || r.cls || '', nodes: uni(r.nodes, h.nodes), owned: uni(r.owned, h.owned), gear: { ...r.gear, ...h.gear }, custom, rests: { ...r.rests, ...h.rests }, skills: h.skills?.length ? h.skills : r.skills || [], bar: h.bar?.length ? h.bar : r.bar || [], plans: h.plans?.length ? h.plans : r.plans || [], gold: max('gold'), cleared: max('cleared'), chiefs: uni(r.chiefs, h.chiefs), won: uni(r.won, h.won), miss: uni(r.miss, h.miss), ref: h.ref || r.ref || '', bw: h.bw || r.bw || 0, bk: max('bk'), bkz: max('bkz'), up: Object.fromEntries([...new Set([...Object.keys(r.up || {}), ...Object.keys(h.up || {})])].filter(id => ITEMS[id]).map(id => [id, Math.max(upOf(r, id), upOf(h, id))])), sy: r.u });
+    return joinWon({ ...r, ...h, name: h.name || r.name || '', cls: h.cls || r.cls || '', nodes: uni(r.nodes, h.nodes), owned: uni(r.owned, h.owned), gear: { ...r.gear, ...h.gear }, custom, rests: { ...r.rests, ...h.rests }, skills: h.skills?.length ? h.skills : r.skills || [], bar: h.bar?.length ? h.bar : r.bar || [], plans: h.plans?.length ? h.plans : r.plans || [], gold: max('gold'), cleared: max('cleared'), chiefs: uni(r.chiefs, h.chiefs), won: uni(r.won, h.won), miss: uni(r.miss, h.miss), pay: uni(r.pay, h.pay), ref: h.ref || r.ref || '', bw: h.bw || r.bw || 0, bk: max('bk'), bkz: max('bkz'), up: Object.fromEntries([...new Set([...Object.keys(r.up || {}), ...Object.keys(h.up || {})])].filter(id => ITEMS[id]).map(id => [id, Math.max(upOf(r, id), upOf(h, id))])), sy: r.u });
   },
   take(snap) {
     let changed = false;

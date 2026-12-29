@@ -1,6 +1,6 @@
 // Guarda o app inteiro a cada versão. montar.py preenche a lista de arquivos e o nome da versão.
 // A versão nova só entra no lugar da antiga depois de baixada por completo.
-const NAME = 'rpg-treino-45ca51d29f', FILES = ["./", "fontes.css?v=b50d7d31", "style.css?v=e7b5bbb1", "data.js?v=a39737ea", "engine.js?v=931d876a", "sculpt.js?v=e507a927", "baked.js?v=4aea4ff0", "figuras.js?v=a0e45eb7", "monstros.js?v=09828a7a", "sprites.js?v=269201a5", "store.js?v=5c2a0992", "app.js?v=05b0d98b", "offline.js?v=d5bd6432", "fontes/jersey-15-latin-400-normal.woff2", "fontes/rubik-latin-400-normal.woff2", "fontes/rubik-latin-500-normal.woff2", "fontes/rubik-latin-600-normal.woff2", "manifest.webmanifest", "icone-192.png", "icone-512.png"];
+const NAME = 'rpg-treino-990d23963f', FILES = ["./", "fontes.css?v=b50d7d31", "style.css?v=e7b5bbb1", "data.js?v=980ebe63", "engine.js?v=6e86623e", "sculpt.js?v=e507a927", "baked.js?v=4aea4ff0", "figuras.js?v=a0e45eb7", "monstros.js?v=09828a7a", "sprites.js?v=269201a5", "store.js?v=67380e06", "app.js?v=801ce4ec", "offline.js?v=d5bd6432", "fontes/jersey-15-latin-400-normal.woff2", "fontes/rubik-latin-400-normal.woff2", "fontes/rubik-latin-500-normal.woff2", "fontes/rubik-latin-600-normal.woff2", "manifest.webmanifest", "icone-192.png", "icone-512.png"];
 // Baixa e confere: ?v= é o começo do hash do arquivo. Se o servidor ainda entregar um arquivo antigo, desiste e tenta na próxima visita
 async function get(f) {
   const r = await fetch(new Request(f, { cache: 'reload' })), v = f.split('?v=')[1]; if (!r.ok) throw Error(f);

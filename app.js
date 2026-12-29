@@ -42,7 +42,7 @@ const VIEW = {
       ${backupCard()}${ws.length ? fightCard() : ''}
       <div class="panel"><div class="row sp"><h2>Semana</h2><span class="sm">${done >= D.goal ? 'Meta cumprida' : `${done} de ${D.goal} treinos`}</span></div>
         <div class="week">${WD.map((n, i) => { const d = addDays(mon, i), on = D.trained.includes(d); return `<span class="${on ? 'on' : ''} ${d === today() ? 'now' : ''}"><i>${on ? icon('forca', '#fff6e8', 20) : ''}</i>${n}</span>`; }).join('')}</div>
-        <p class="sm dim">${D.streak ? `${plural(D.streak, 'semana seguida', 'semanas seguidas')} na meta. ` : ''}Cumprir a meta dá mais experiência.</p>
+        <p class="sm dim">${D.streak ? `${plural(D.streak, 'semana seguida', 'semanas seguidas')} na meta. ` : ''}Cada dia de treino dá ${TRAIN_GOLD} de ouro, e cumprir a meta dá mais experiência.</p>
         ${missionList()}
         <div class="row sm"><label for="goal" class="grow">Meta por semana</label><select id="goal" style="width:auto">${[2, 3, 4, 5, 6].map(n => `<option value="${n}" ${n === D.goal ? 'selected' : ''}>${n} treinos</option>`).join('')}</select></div></div>
       ${D.states.length ? `<button class="panel sts" data-act="seeStates"><span class="row sp"><span class="h2">Estados ativos</span><span class="sm dim">Ver detalhes</span></span><span class="two">${D.states.map(s => `<span class="row">${icon(STATES[s.k].i, STATE_COLOR[s.k], 28)}<span><b>${STATES[s.k].n}</b><span class="sm dim">${stateFx(s)}</span></span></span>`).join('')}</span></button>` : ''}
@@ -189,7 +189,7 @@ function itemText(i) {
 }
 const iname = i => i.n + (upOf(hero(), i.id) ? ` +${upOf(hero(), i.id)}` : '');
 const reqText = i => { const R = Object.entries(i.req || {}); return R.length ? `<div class="req">${R.map(([a, v]) => `<span class="${D.reach[a] >= v ? 'ok' : ''}">${D.reach[a] >= v ? '✓ ' : ''}${MGROUPS[a].n} nível ${v}</span>`).join('')}</div>` : ''; };
-const srcText = i => i.src.feat ? `Conquista: ${FEATS[i.src.feat](i.src.v)}` : i.src.gold ? `Loja: ${i.src.gold} de ouro` : stageOpen(hero(), i.src.stage) ? STAGES[i.src.stage].drop === i.id ? `Cai na primeira vitória contra ${STAGES[i.src.stage].n}` : `Pode cair de ${STAGES[i.src.stage].n}` : 'Cai de um monstro que você ainda não encontrou';
+const srcText = i => i.src.feat ? `Conquista: ${FEATS[i.src.feat](i.src.v)}` : i.src.gold ? `Loja: ${i.src.gold} de ouro` : stageOpen(hero(), i.src.stage) ? !i.set ? `Cai na primeira vitória contra ${STAGES[i.src.stage].n}` : `Pode cair de ${STAGES[i.src.stage].n}` : 'Cai de um monstro que você ainda não encontrou';
 const SPOT_ICON = { cabeca: 'heroi', bracos: 'luva', pernas: 'bota', anel1: 'anel', anel2: 'anel', anel3: 'anel' };
 const itemPic = i => `<canvas data-item="${i.id}" class="ico"></canvas>`;
 const setLine = c => { const own = setPieces(c).filter(id => D.owned.includes(id)), fit = own.filter(id => canWear(ITEMS[id], D.reach)), on = own.length && fit.length && fit.every(id => D.gear[ITEMS[id].slot] === id), s = SETS[c].stage; return `<p class="sm">Set: ${own.length} de 5 peças. ${own.length === 5 ? 'Completo.' : stageOpen(hero(), s) ? `Cai de ${STAGES[s].n}.` : 'Cai de um monstro que você ainda não encontrou.'}</p>${own.length && !fit.length ? '<p class="sm dim">Falta nível de músculo para usar as peças.</p>' : fit.length ? `<button data-act="wear" data-id="${c}" ${on ? 'disabled' : ''}>${on ? 'Set vestido' : fit.length === 5 ? 'Vestir set' : 'Vestir o que posso'}</button>` : ''}`; };
@@ -288,6 +288,7 @@ const unsaved = () => Store.list().filter(w => w.u > (Store.hero.bk || 0)).lengt
 const backupCard = () => { const n = demo || window.claude?.use ? 0 : unsaved(); return n < 10 || Date.now() - (Store.hero.bkz || 0) < 7 * 864e5 ? '' : `<div class="panel"><h2>Guarde uma cópia</h2><p class="sm">${plural(n, 'treino está', 'treinos estão')} só neste navegador. Se ele for limpo ou o aparelho for trocado, eles se perdem.</p><div class="row acts3"><button data-act="dataSave" class="gold">Exportar agora</button><button data-act="bkLater">Lembrar depois</button></div></div>`; };
 const bkText = () => Store.hero.bk ? `Última cópia: ${dayName(iso(new Date(Store.hero.bk))).toLowerCase()}.` : 'Você ainda não exportou nenhuma cópia.';
 const backedUp = () => { Store.hero.bk = Date.now(); saveHero(); };
+const setLeft = (h, i) => stageLoot(i).filter(id => ITEMS[id].set && !h.owned.includes(id)).length;
 // Pop-up do exercício: músculos, vida real e jogo
 function infoSheet(id) {
   const e = ex(id), P = PAT[e.branch], h = D.ex[id], m = D.mast[id] || 0, q = MASTERY[m], chip = (l, c) => l.map(k => `<li><i style="background:${c}"></i>${MUSCLES[k]}</li>`).join('');
@@ -493,11 +494,8 @@ async function turn(act) {
 function endFight() {
   const b = battle, s = STAGES[b.stage], h = hero(), win = b.over === 'win'; let body;
   if (win) {
-    const firstWin = !stageWon(h, b.stage), gold = firstWin ? s.gold : Math.round(s.gold * .4); h.gold += gold;
-    if (firstWin) { winStage(h, b.stage); if (!h.owned.includes(s.drop)) h.owned.push(s.drop); }
-    const piece = dropPiece(h.owned, b.stage, D.cls); if (piece) h.owned.push(piece);
-    const left = stageLoot(b.stage).filter(id => !h.owned.includes(id)).length;
-    body = `<h1>Vitória</h1><p>${s.n} caiu. Você ganhou ${gold} de ouro.</p>${firstWin && trophyOf(b.stage) ? trophyBox(trophyOf(b.stage)) : ''}${firstWin ? prize(ITEMS[s.drop]) : ''}${piece ? prize(ITEMS[piece]) + `<p class="sm dim">${left ? `${left > 1 ? `Faltam ${left} itens` : 'Falta 1 item'} ${bossName(s) ? 'desta região' : 'deste monstro'}.` : `Você já tem todos os itens ${bossName(s) ? 'desta região' : 'deste monstro'}.`}</p>` : ''}`;
+    const { first: firstWin, gold, got } = winPrize(h, b.stage, D.cls), left = setLeft(h, b.stage);
+    body = `<h1>Vitória</h1><p>${s.n} caiu.${gold ? ` Você ganhou ${nf(gold)} de ouro.` : ''}</p>${firstWin && trophyOf(b.stage) ? trophyBox(trophyOf(b.stage)) : ''}${got.map(id => prize(ITEMS[id])).join('')}${firstWin || got.length || !left ? '' : `<p>Nenhuma peça desta vez. Cada vitória tem ${REDROP}% de chance.</p>`}<p class="sm dim">${left ? `${left > 1 ? `Faltam ${left} peças` : 'Falta 1 peça'} de set ${bossName(s) ? 'desta região' : 'deste monstro'}.` : `Você já tem todas as peças de set ${bossName(s) ? 'desta região' : 'deste monstro'}.`}</p>`;
     if (firstWin && s.chief) body += PATHS[s.r].some(i => !stageWon(h, i)) ? '<p>Chefe vencido. Os outros monstros do caminho continuam esperando por você.</p>' : PATHS[s.r + 1]?.length ? `<p>Chefe vencido. ${gateOk(D, s.r + 1) ? `O caminho para ${REGIONS[s.r + 1].n} está livre.` : `Agora só o treino abre ${REGIONS[s.r + 1].n}.`}</p>` : '<p>Você venceu o chefe final e todas as regiões.</p>';
     const P = PATHS[s.r], nx = P[P.indexOf(b.stage) + 1];
     if (firstWin && !TEST_OPEN && nx !== undefined && !stageWon(h, nx)) body += `<div class="row"><canvas data-foe="${nx}" class="spr foe1"></canvas><p class="grow"><b>${STAGES[nx].n}</b> apareceu no mapa.</p></div>`;
@@ -715,14 +713,16 @@ const ACT = {
       if (d.plan) { const p = hero().plans.find(p => p.id === d.plan); w.plan = d.plan; w.planN = d.planN; w.full = !!p && p.items.length > 0 && p.items.every(i => (items.find(x => x.ex === i.ex)?.sets.filter(isWork).length || 0) >= i.sets); }
     }
     if (demo) demo.workouts = [...demo.workouts.filter(x => x.id !== w.id), { ...w, u: Date.now() }]; else Store.saveWorkout(w);
+    const paid = d.id ? 0 : payTrain(hero(), w.date); if (paid) saveHero();
     setDraft(null); stopRest(); render(); scrollTo(0, 0); awake();
     if (!window.claude?.use) try { navigator.storage?.persist?.().catch(() => {}); } catch {} // pede ao navegador para não limpar os dados sozinho
     if (d.id) return toast('Treino atualizado.');
     const ups = w.items.map(i => [i.ex, rankOf(i.ex, old.ex[i.ex]?.best, hero())?.r, rankFor(i.ex)?.r]).filter(([i, a, b], n, L) => b !== undefined && (a === undefined || b > a) && L.findIndex(x => x[0] === i) === n);
-    const mu = Object.keys(MUSCLES).filter(m => D.mpts[m] - old.mpts[m] >= .1).sort((a, b) => D.mpts[b] - old.mpts[b] - D.mpts[a] + old.mpts[a]), up = Object.keys(ATTRS).filter(k => D.base[k] > old.base[k]), cl = Object.keys(CLASSES).filter(c => D.can[c] && !old.can[c]), sk = D.points - old.points, ms = Object.keys(D.mast).filter(i => D.mast[i] > (old.mast[i] || 0)), st = D.states.filter(s => { const o = old.states.find(x => x.k === s.k); return !o || s.left > o.left || s.v > o.v; }), pr = D.prs.filter(p => p.date === w.date && !old.prs.some(o => o.date === p.date && o.ex === p.ex)), feats = D.owned.filter(i => !old.owned.includes(i));
+    const mu = Object.keys(MUSCLES).filter(m => D.mpts[m] - old.mpts[m] >= .1).sort((a, b) => D.mpts[b] - old.mpts[b] - D.mpts[a] + old.mpts[a]), st4 = Object.keys(ATTRS).filter(k => D.pts[k] - old.pts[k] >= .05), cl = Object.keys(CLASSES).filter(c => D.can[c] && !old.can[c]), sk = D.points - old.points, ms = Object.keys(D.mast).filter(i => D.mast[i] > (old.mast[i] || 0)), st = D.states.filter(s => { const o = old.states.find(x => x.k === s.k); return !o || s.left > o.left || s.v > o.v; }), pr = D.prs.filter(p => p.date === w.date && !old.prs.some(o => o.date === p.date && o.ex === p.ex)), feats = D.owned.filter(i => !old.owned.includes(i));
     open(`<h1>${D.level > old.level ? `Nível ${D.level}!` : 'Treino registrado'}</h1><canvas data-hero class="spr" style="margin:auto"></canvas>
       <div class="stats"><div><b>+${nf(D.xp - old.xp)}</b><span>experiência</span></div><div><b>${kgText(workVol(w, hero()))}</b><span>volume</span></div><div><b>${pr.length}</b><span>${pr.length === 1 ? 'recorde' : 'recordes'}</span></div></div>
-      ${up.map(k => `<div class="row">${icon(k, 0, 28)}<b class="grow">${ATTRS[k].n}</b><span>${old.base[k]} para ${D.base[k]}</span></div>`).join('')}
+      <p class="row"><b class="grow">Ouro</b><span>${paid ? `<b class="pos">+${paid}</b>` : 'já recebido neste dia'}</span></p>
+      ${st4.length ? `<h2>Status</h2><div class="stack" style="gap:10px">${st4.map(k => { const l = D.base[k], a = pointsFor(l); return `<div class="row">${icon(k, 0, 28)}<div class="grow"><div class="row sp sm"><b>${ATTRS[k].n}</b><span>${l > old.base[k] ? `${old.base[k]} para <b class="pos">${l}</b>` : l}, +${nf(D.pts[k] - old.pts[k])} ${D.pts[k] - old.pts[k] === 1 ? 'ponto' : 'pontos'}</span></div><div class="bar thin"><i style="width:${Math.min(100, (D.pts[k] - a) / (pointsFor(l + 1) - a) * 100)}%;background:${ATTR_COLOR[k]}"></i></div></div></div>`; }).join('')}</div><p class="sm dim">A barra mostra quanto falta para o próximo ponto de cada status.</p>` : ''}
       ${mu.length ? `<h2>Músculos</h2><div class="stack" style="gap:4px">${mu.map(m => `<div class="row sp sm"><span>${MUSCLES[m]}</span><span>${D.mlv[m] > old.mlv[m] ? `nível ${old.mlv[m]} para <b class="pos">${D.mlv[m]}</b>` : `nível ${D.mlv[m]}`}, +${nf(D.mpts[m] - old.mpts[m])}</span></div>`).join('')}</div>` : ''}
       ${pr.map(p => `<p>Recorde em ${esc(ex(p.ex).n)}: ${nf(p.to)} ${METRIC[ex(p.ex).kind][1]}.</p>`).join('')}${feats.map(i => `<p>Conquista: ${ITEMS[i].n}, no seu equipamento.</p>`).join('')}
       ${ups.map(([i, a, b]) => `<div class="row">${badge(b)}<span><b>${esc(ex(i).n)}</b> ${a === undefined ? 'ganhou ranking' : 'subiu para o ranking'} ${RANKS[b]}.</span></div>`).join('')}
@@ -759,16 +759,16 @@ const ACT = {
       ${p < .4 ? '<p class="sm dim">Treine para subir status, aprenda habilidades ou troque classe e equipamento.</p>' : ''}
       ${D.states.length ? `<p class="sm">Estados ajudando: ${D.states.map(s => STATES[s.k].n).join(', ')}.</p>` : ''}
       ${!stageWon(h, i) && trophyOf(i) ? `<p><b>Conquista: ${trophyOf(i).n}</b><br><span class="sm pos">+${trophyOf(i).v} em todos os status na primeira vitória</span></p>` : ''}
-      ${!stageWon(h, i) ? `<div class="item">${itemPic(it)}<div><b>${it.n}</b><div class="sm">${itemText(it)}</div>${reqText(it)}</div><span class="sm dim">Prêmio</span></div>` : `<p class="sm">Já vencido. Lutar de novo rende ${Math.round(s.gold * .4)} de ouro.</p>`}
-      ${stageSets(s.loot ?? i).map(c => { const P = setPieces(c); return `<div><p class="sm">Set ${CLASSES[c].n}: ${P.filter(x => D.owned.includes(x)).length} de 5. Cada vitória dá um item que falta.</p><div class="setrow5">${P.map(x => `<span class="${D.owned.includes(x) ? 'on' : ''}" title="${ITEMS[x].n}">${itemPic(ITEMS[x])}</span>`).join('')}</div></div>`; }).join('')}
-      ${(g => g.length ? `<div><p class="sm">Também pode dar:</p>${g.map(x => `<div class="item">${itemPic(ITEMS[x])}<div><b>${ITEMS[x].n}</b><div class="sm">${itemText(ITEMS[x])}</div></div>${D.owned.includes(x) ? '<span class="sm dim">Já é seu</span>' : ''}</div>`).join('')}</div>` : '')(bossName(s) ? [] : stageLoot(i).filter(x => !ITEMS[x].set))}
-      ${bossName(s) ? '<p class="sm">Cada vitória também dá um item que falta desta região.</p>' : ''}
+      ${!stageWon(h, i) ? `<div class="item">${itemPic(it)}<div><b>${it.n}</b><div class="sm">${itemText(it)}</div>${reqText(it)}</div><span class="sm dim">Prêmio</span></div>` : `<p class="sm">Já vencido. ${setLeft(h, i) ? `Lutar de novo não dá ouro, mas tem ${REDROP}% de chance de dar uma peça de set.` : 'Você já tem todas as peças de set que ele dá, então lutar de novo não rende prêmio.'}</p>`}
+      ${stageSets(s.loot ?? i).map(c => { const P = setPieces(c); return `<div><p class="sm">Set ${CLASSES[c].n}: ${P.filter(x => D.owned.includes(x)).length} de 5 peças.</p><div class="setrow5">${P.map(x => `<span class="${D.owned.includes(x) ? 'on' : ''}" title="${ITEMS[x].n}">${itemPic(ITEMS[x])}</span>`).join('')}</div></div>`; }).join('')}
+      ${(g => g.length ? `<div><p class="sm">Também vem na primeira vitória:</p>${g.map(x => `<div class="item">${itemPic(ITEMS[x])}<div><b>${ITEMS[x].n}</b><div class="sm">${itemText(ITEMS[x])}</div></div>${D.owned.includes(x) ? '<span class="sm dim">Já é seu</span>' : ''}</div>`).join('')}</div>` : '')(stageWon(h, i) ? [] : stageExtras(i))}
+      ${!stageWon(h, i) && setLeft(h, i) ? `<p class="sm">A primeira vitória também dá uma peça de set ${bossName(s) ? 'desta região' : 'deste monstro'}.</p>` : ''}
       <button class="go" data-act="fight" data-id="${i}" >Lutar</button><button data-act="close">Voltar</button>`);
   },
   fight(b) { calc(); sheet.close(); battle = newBattle(D, +b.dataset.id); playing = false; drawFight(); },
   b(b) { turn(b.dataset.id); },
   flee() { battle = null; playing = false; $('#fight').hidden = true; render(); },
-  demoOn() { hideRest(); demo = { ...demoData(), draft: null }; go('treino'); },
+  demoOn() { hideRest(); demo = { ...demoData(), draft: null }; demo.hero = cleanHero(demo.hero); go('treino'); },
   demoOff() { demo = null; ui.ex = ''; battle = null; $('#fight').hidden = true; hideRest(); go('treino'); resumeRest(); },
   more() { if (rest) setRest(rest + 30000); }, skip() { // só vale quando ainda faltavam 10 s ou mais
     const d = getDraft(), ok = d && !d.id && rest - Date.now() >= 10000; stopRest(); if (!ok) return;

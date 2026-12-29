@@ -8,7 +8,7 @@ const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); r
 const weekOf = s => addDays(s, -((parseDay(s).getDay() + 6) % 7)); // segunda-feira
 
 const FIRST_DAY = '2000-01-01'; // treinos mais antigos que isso são erro de data
-const newHero = () => ({ name: '', goal: 3, cls: '', nodes: [], gear: {}, owned: [], gold: 0, cleared: 0, chiefs: [], won: [], miss: [], skills: [], bar: [], custom: [], plans: [], rests: {}, ref: '', bw: 0, up: {}, bk: 0, bkz: 0, som: true, tela: true, u: 0 });
+const newHero = () => ({ name: '', goal: 3, cls: '', nodes: [], gear: {}, owned: [], gold: 0, cleared: 0, chiefs: [], won: [], miss: [], skills: [], bar: [], custom: [], plans: [], rests: {}, ref: '', bw: 0, up: {}, bk: 0, bkz: 0, pay: [], som: true, tela: true, u: 0 });
 
 function exInfo(id, hero) {
   if (EXERCISES[id]) return EXERCISES[id];
@@ -378,7 +378,7 @@ function wearItem(gear, id, spot) {
 }
 const fullGear = g => Object.fromEntries(Object.keys(SLOTS).map(s => [s, g[s] || '']));
 
-// Peça que o monstro deixa cair: uma que falta, primeiro do set da classe em uso. Uma em cada quatro vezes vem um anel ou colar
+// Peça de set que o monstro deixa cair: uma que falta, primeiro do set da classe em uso
 const setPieces = c => SET_SLOTS.map(s => `${c}-${s}`);
 const stageSets = i => Object.keys(SETS).filter(c => SETS[c].stage === i);
 // O chefe pode dar qualquer item que falta da região dele
@@ -386,11 +386,20 @@ const stageSets = i => Object.keys(SETS).filter(c => SETS[c].stage === i);
 const regionLoot = (i, k) => { const P = PATHS[STAGES[i].r]; return P.includes(k) && P.indexOf(k) <= P.indexOf(i); };
 const stageLoot = i => Object.values(ITEMS).filter(x => x.id !== STAGES[i].drop && (STAGES[i].chief || STAGES[i].sub ? regionLoot(i, x.src.stage) || x.set && x.src.stage === STAGES[i].loot : x.src.stage === i || x.set && x.src.stage === STAGES[i].loot)).map(x => x.id);
 function dropPiece(owned, stage, cls, rnd = Math.random) {
-  const all = stageLoot(stage).filter(id => !owned.includes(id)), miss = all.filter(id => ITEMS[id].set), gems = all.filter(id => !ITEMS[id].set);
-  if (gems.length && (!miss.length || rnd() < .25)) return gems[Math.floor(rnd() * gems.length)];
-  const mine = miss.filter(id => ITEMS[id].set === cls), l = mine.length ? mine : miss;
+  const miss = stageLoot(stage).filter(id => ITEMS[id].set && !owned.includes(id)), mine = miss.filter(id => ITEMS[id].set === cls), l = mine.length ? mine : miss;
   return l[Math.floor(rnd() * l.length)] || '';
 }
+// Itens fora de set do monstro (anel, colar, escudo, cinturão): vêm todos na primeira vitória, já que repetir a luta só dá peça de set
+const stageExtras = i => Object.values(ITEMS).filter(x => x.src.stage === i && !x.set && x.id !== STAGES[i].drop).map(x => x.id);
+// Prêmio de uma vitória. Muda o herói e devolve o que entrou
+function winPrize(h, i, cls, rnd = Math.random) {
+  const first = !stageWon(h, i), s = STAGES[i], got = [], add = id => { if (id && !h.owned.includes(id)) { h.owned.push(id); got.push(id); } };
+  if (first) { h.gold += s.gold; winStage(h, i); [s.drop, ...stageExtras(i)].forEach(add); add(dropPiece(h.owned, i, cls, rnd)); }
+  else if (rnd() * 100 < REDROP) add(dropPiece(h.owned, i, cls, rnd));
+  return { first, gold: first ? s.gold : 0, got };
+}
+// Ouro do treino: uma vez por dia treinado. Devolve quanto entrou
+function payTrain(h, date) { if ((h.pay ||= []).includes(date)) return 0; h.pay.push(date); h.gold += TRAIN_GOLD; return TRAIN_GOLD; }
 
 // ---------- Batalha por turnos ----------
 const HEAVY_EVERY = 3;
