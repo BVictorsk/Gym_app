@@ -364,7 +364,7 @@ const REGIONS = [
   { n: 'Terra das Lendas', scene: 'legend', gate: { prs: 55, weeks: 16 } },
 ];
 
-const TEST_OPEN = true; // modo de teste: todas as regiões, monstros e chefes ficam liberados. Trocar para false devolve o caminho normal
+const TEST_OPEN = false; // true = modo de teste: todas as regiões, monstros e chefes ficam liberados. Com false, o mapa só mostra quem já foi desbloqueado
 const STAGES = [
   { r: 0, n: 'Gosma', art: 'slime', pal: ['#7ccf5a', '#3f8a3c', '#c8f08a'], hp: 65, atk: 6, gold: 20, drop: 'espada-madeira' },
   { r: 0, n: 'Morcego', art: 'bat', pal: ['#9a6bc2', '#5c3a80', '#d1a8ee'], hp: 80, atk: 7, gold: 25, drop: 'colete' },

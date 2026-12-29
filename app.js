@@ -133,9 +133,10 @@ const VIEW = {
   aventura() {
     const h = hero();
     return `<div class="wrap"><div class="stack"><div class="row sp"><h1>Aventura</h1><span>${nf(h.gold)} de ouro</span></div><div class="row">${icon('energia', 0, 28)}<span><b>${D.fight.en} de energia</b> <span class="dim sm">na luta, e volta ${D.fight.enr} por turno. Cresce com cardio e descanso pulado.</span></span></div>${TEST_OPEN ? '<p class="sm"><b>Modo de teste:</b> todos os monstros e chefes estão liberados.</p>' : ''}${fightCard()}</div>
-    ${REGIONS.map((R, r) => { const ok = gateOk(D, r); return `<section class="map ${ok ? '' : 'shut'}"><canvas class="bg" data-scene="${R.scene}"></canvas><div class="in"><h2>${R.n}</h2>
+    ${REGIONS.map((R, r) => { const ok = gateOk(D, r), P = PATHS[r], see = ok ? P.filter(i => stageOpen(h, i)) : [], left = P.length - see.length; return `<section class="map ${see.length ? '' : 'shut'}"><canvas class="bg" data-scene="${R.scene}"></canvas><div class="in"><h2>${R.n}</h2>
       ${ok ? '' : `<div class="gate"><b>Esta região só abre com treino</b><div class="sm">${plural(Math.min(D.feat.prs, R.gate.prs), 'recorde', 'recordes')} de ${R.gate.prs}, ${plural(Math.min(D.feat.weeks, R.gate.weeks), 'semana', 'semanas')} na meta de ${R.gate.weeks}</div></div>`}
-      <div class="foes ${PATHS[r].filter(i => !bossName(STAGES[i])).length === 6 ? 'x3' : ''}">${PATHS[r].map(i => { const s = STAGES[i], on = ok && stageOpen(h, i), won = stageWon(h, i), next = TEST_OPEN ? i === nextFoe() : on && !won; return `<button class="foe ${bossName(s) ? 'chief' : ''} ${on ? '' : 'hid'} ${next ? 'next' : ''}" data-act="stage" data-id="${i}"><canvas data-foe="${i}"></canvas><span>${bossName(s) ? `<small>${bossName(s)}</small>` : ''}${won ? '✓ ' : ''}${on ? s.n : '???'}</span></button>`; }).join('')}</div></div></section>`; }).join('')}</div>`;
+      ${ok && !see.length ? `<div class="gate"><b>Vença o chefe de ${REGIONS[r - 1].n} para abrir</b></div>` : ''}
+      ${see.length ? `<div class="foes ${see.filter(i => !bossName(STAGES[i])).length === 6 ? 'x3' : ''}">${see.map(i => { const s = STAGES[i], won = stageWon(h, i), next = TEST_OPEN ? i === nextFoe() : !won; return `<button class="foe ${bossName(s) ? 'chief' : ''} ${next ? 'next' : ''}" data-act="stage" data-id="${i}"><canvas data-foe="${i}"></canvas><span>${bossName(s) ? `<small>${bossName(s)}</small>` : ''}${won ? '✓ ' : ''}${s.n}</span></button>`; }).join('')}</div>${left ? `<p class="sm left">${left > 1 ? `Faltam ${left} inimigos` : 'Falta 1 inimigo'} para descobrir. Vença os do mapa para encontrar os próximos.</p>` : ''}` : ''}</div></section>`; }).join('')}</div>`;
   },
 };
 
@@ -478,6 +479,8 @@ function endFight() {
     const left = stageLoot(b.stage).filter(id => !h.owned.includes(id)).length;
     body = `<h1>Vitória</h1><p>${s.n} caiu. Você ganhou ${gold} de ouro.</p>${firstWin ? prize(ITEMS[s.drop]) : ''}${piece ? prize(ITEMS[piece]) + `<p class="sm dim">${left ? `${left > 1 ? `Faltam ${left} itens` : 'Falta 1 item'} ${bossName(s) ? 'desta região' : 'deste monstro'}.` : `Você já tem todos os itens ${bossName(s) ? 'desta região' : 'deste monstro'}.`}</p>` : ''}`;
     if (firstWin && s.chief) body += PATHS[s.r].some(i => !stageWon(h, i)) ? '<p>Chefe vencido. Os outros monstros do caminho continuam esperando por você.</p>' : PATHS[s.r + 1]?.length ? `<p>Chefe vencido. ${gateOk(D, s.r + 1) ? `O caminho para ${REGIONS[s.r + 1].n} está livre.` : `Agora só o treino abre ${REGIONS[s.r + 1].n}.`}</p>` : '<p>Você venceu o chefe final e todas as regiões.</p>';
+    const P = PATHS[s.r], nx = P[P.indexOf(b.stage) + 1];
+    if (firstWin && !TEST_OPEN && nx !== undefined && !stageWon(h, nx)) body += `<div class="row"><canvas data-foe="${nx}" class="spr foe1"></canvas><p class="grow"><b>${STAGES[nx].n}</b> apareceu no mapa.</p></div>`;
   } else {
     const F = D.attrs, low = F.hp <= F.forca ? 'Sua vida acabou cedo. Séries longas, com 9 ou mais repetições, aumentam o HP, e uma armadura melhor segura mais dano.' : 'Faltou dano. Séries pesadas, com até 8 repetições, aumentam a Força, e uma arma mais pesada bate mais.';
     body = `<h1>Derrota</h1><p>${s.n} ficou com ${nf(b.ehp)} de ${nf(b.emax)} de vida.</p><p>${low} Defender no golpe pesado corta 70% do dano.</p>`;
