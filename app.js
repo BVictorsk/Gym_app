@@ -80,7 +80,7 @@ const VIEW = {
   heroi() {
     const h = hero(), F = D.fight;
     const SUB = {
-      fund: () => `<div class="wrap cols" style="padding:0">${bodyPanel()}${Object.entries(ATTRS).map(([k, a]) => { const lo = pointsFor(D.base[k]), hi = pointsFor(D.base[k] + 1), top = Object.values(EXERCISES).filter(e => PAT[e.branch].a === k); return `<section class="panel"><div class="attr">${icon(k, 0, 40)}<div><h2>${a.n}</h2><span class="sm dim">${nf(D.pts[k])} pontos no total</span></div>${statVal(k)}</div>
+      fund: () => `<div class="wrap cols" style="padding:0">${bodyPanel()}${trophyPanel()}${Object.entries(ATTRS).map(([k, a]) => { const lo = pointsFor(D.base[k]), hi = pointsFor(D.base[k] + 1), top = Object.values(EXERCISES).filter(e => PAT[e.branch].a === k); return `<section class="panel"><div class="attr">${icon(k, 0, 40)}<div><h2>${a.n}</h2><span class="sm dim">${nf(D.pts[k])} pontos no total</span></div>${statVal(k)}</div>
           <div><div class="bar"><i style="width:${Math.max(0, (D.pts[k] - lo) / (hi - lo) * 100)}%;background:${ATTR_COLOR[k]}"></i></div><div class="row sp sm"><span>Nível ${D.base[k]} no treino</span><span>faltam ${nf(Math.max(.1, hi - D.pts[k]))}</span></div></div><p class="sm">${a.d}${statNote(k)}</p>
           <ul class="perks">${a.perks.map(([lv, b, v]) => `<li class="${D.base[k] >= lv ? 'on' : ''}"><b>${lv}</b><span>${BONUS[b](v)}</span></li>`).join('')}</ul>${top.length ? `<button data-act="byAttr" data-id="${k}">Ver exercícios de ${a.n}</button>` : ''}</section>`; }).join('')}
           <section class="panel"><h2>Em combate</h2><div class="stats">${[['Vida', F.hp], ['Dano', F.atk], ['Defesa', F.armor], ['Energia', F.en], ['Energia por turno', '+' + F.enr], ['Cura por turno', F.regen], ['Crítico', F.crit + '%'], ['Golpe duplo', F.dbl + '%'], ['Esquiva', F.dodge + '%'], ['Dano segurado', Math.round((1 - (1 - armorCut(F.armor)) * (1 - F.def / 100)) * 100) + '%'], ['Habilidades', '+' + Math.round(F.spec * 100 - 100) + '%']].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></section></div>`,
@@ -149,6 +149,12 @@ function bodyPanel() {
     <div class="bar"><i style="width:${av * 100}%;background:var(--gain)"></i></div><p class="sm">${now < 4 ? `${PHASES[now + 1]} chega com ${Math.round(next * 100)}%. ` : 'Você chegou à última fase. '}Cada série de trabalho faz crescer no herói os músculos daquele exercício.${av > 0 && M.at(-1)[1] < av * .5 ? ` O mais atrasado é ${MUSCLES[M.at(-1)[0]].toLowerCase()}.` : ''}</p>
     </section>${levelPanel()}`;
 }
+// Conquistas de chefe. A que falta só diz a região, para não revelar o chefe
+const trophyBox = t => `<div class="trophy"><canvas data-foe="${t.stage}" class="spr foe1"></canvas><div><small>Conquista</small><b>${t.n}</b><span class="pos">+${t.v} em todos os status</span></div></div>`;
+function trophyPanel() {
+  const h = hero();
+  return `<section class="panel all"><div class="row sp"><h2>Conquistas</h2><span class="sm">${D.tro ? `<b class="pos">+${D.tro}</b> em todos os status` : 'Vença os chefes'}</span></div><div class="trophies">${TROPHIES.map(t => stageWon(h, t.stage) ? trophyBox(t) : `<div class="trophy no"><i>?</i><div><small>Conquista escondida</small><b>Vença o chefe de ${REGIONS[STAGES[t.stage].r].n}</b><span>+${t.v} em todos os status</span></div></div>`).join('')}</div></section>`;
+}
 // Nível dos grupos, que libera equipamento, e de cada músculo, que sobe com o volume
 function levelPanel() {
   const L = Object.keys(MUSCLES).sort((a, b) => D.mlv[b] - D.mlv[a] || D.mpts[b] - D.mpts[a]), forSlot = g => Object.keys(SLOT_GROUP).filter(s => SLOT_GROUP[s] === g).map(s => SLOTS[s].toLowerCase()).join(' e ');
@@ -159,9 +165,9 @@ function levelPanel() {
 const kgText = v => v >= 1e4 ? `${nf(v / 1000, 1)} t` : `${nf(v, 0)} kg`;
 const syncText = () => demo ? '' : { local: 'Salvo neste navegador.', sync: 'Salvo na sua conta. Só você vê.', erro: 'Salvo neste navegador. A conta não respondeu, vou tentar de novo quando você abrir o app.' }[Store.status];
 const plusText = st => Object.entries(st).map(([a, v]) => `+${v} ${ATTRS[a].n}`).join(', ');
-// Valor do herói (treino e maestria) e, entre parênteses, o que o equipamento soma ou tira
+// Valor do herói (treino, maestria e conquistas) e, entre parênteses, o que o equipamento soma ou tira
 const statVal = k => { const v = D.attrs[k] - D.own[k]; return `<b class="stv" aria-label="${D.own[k]}, ${v < 0 ? 'menos' : 'mais'} ${Math.abs(v)} do equipamento">${D.own[k]}<small class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">(${v < 0 ? '−' : '+'}${Math.abs(v)})</small></b>`; };
-const statNote = k => { const m = D.own[k] - D.base[k], j = D.attrs[k] - D.own[k] + (k === 'agilidade' ? D.peso : 0), l = [m && `+${m} de maestria`, j > 0 && `+${j} de equipamento`, k === 'agilidade' && D.peso && `−${D.peso} do peso do equipamento`].filter(Boolean); return l.length ? ` Hoje: ${l.join(', ')}.` : ''; };
+const statNote = k => { const m = D.own[k] - D.base[k] - D.tro, j = D.attrs[k] - D.own[k] + (k === 'agilidade' ? D.peso : 0), l = [m && `+${m} de maestria`, D.tro && `+${D.tro} de conquistas`, j > 0 && `+${j} de equipamento`, k === 'agilidade' && D.peso && `−${D.peso} do peso do equipamento`].filter(Boolean); return l.length ? ` Hoje: ${l.join(', ')}.` : ''; };
 // O que o item faz com os status de hoje, e a conta por trás
 function itemText(i) {
   const n = upOf(hero(), i.id), P = power(i, D.attrs, n), B = power(i, D.attrs), l = [], more = k => n ? ` <span class="pos">+${P[k] - B[k]} da melhoria</span>` : '';
@@ -186,7 +192,7 @@ const skillFx = s => s.pas ? BONUS[s.pas[0]](s.pas[1]).replace(/^c/, 'C') + ', s
 function skillPanel() {
   const act = D.bar.length;
   return `<section class="panel"><div class="row sp"><h2>Habilidades</h2><span><b class="big2">${D.points}</b> ${D.points === 1 ? 'ponto livre' : 'pontos livres'}</span></div>
-      <p class="sm dim">Você ganha 1 ponto por nível. Para aprender conta o status do treino. Na luta conta o status com o equipamento, então o peso pode travar golpes rápidos.</p>
+      <p class="sm dim">Você ganha 1 ponto por nível. Para aprender conta o status do treino e das conquistas. Na luta conta o status com o equipamento, então o peso pode travar golpes rápidos.</p>
       <h3>Levar para a luta: ${act} de ${BAR}</h3><div class="bar3">${[0, 1, 2].map(i => { const s = SKILLS[D.bar[i]]; return s ? `<button data-act="unbar" data-id="${s.id}" aria-label="Tirar ${s.n}">${icon(s.id, ATTR_COLOR[s.a], 32)}<span>${s.n}</span><small>${s.en} de energia</small></button>` : '<div class="empty">Vazio</div>'; }).join('')}</div>
       ${D.skills.length ? '<button class="ghost" data-act="respec" data-ask="Devolver todos os pontos?">Redistribuir pontos</button>' : ''}</section>
     <div class="wrap cols" style="padding:0">${Object.entries(TREE).map(([a, T]) => `<section class="panel branch" style="--c:${ATTR_COLOR[a]}"><div class="row">${icon(a, 0, 32)}<div class="grow"><h2>${T.n}</h2><p class="sm dim">Pede ${ATTRS[a].n}. Você tem ${D.own[a]}${D.attrs[a] !== D.own[a] ? `, ${D.attrs[a]} com o equipamento` : ''}.</p></div></div>
@@ -477,7 +483,7 @@ function endFight() {
     if (firstWin) { winStage(h, b.stage); if (!h.owned.includes(s.drop)) h.owned.push(s.drop); }
     const piece = dropPiece(h.owned, b.stage, D.cls); if (piece) h.owned.push(piece);
     const left = stageLoot(b.stage).filter(id => !h.owned.includes(id)).length;
-    body = `<h1>Vitória</h1><p>${s.n} caiu. Você ganhou ${gold} de ouro.</p>${firstWin ? prize(ITEMS[s.drop]) : ''}${piece ? prize(ITEMS[piece]) + `<p class="sm dim">${left ? `${left > 1 ? `Faltam ${left} itens` : 'Falta 1 item'} ${bossName(s) ? 'desta região' : 'deste monstro'}.` : `Você já tem todos os itens ${bossName(s) ? 'desta região' : 'deste monstro'}.`}</p>` : ''}`;
+    body = `<h1>Vitória</h1><p>${s.n} caiu. Você ganhou ${gold} de ouro.</p>${firstWin && trophyOf(b.stage) ? trophyBox(trophyOf(b.stage)) : ''}${firstWin ? prize(ITEMS[s.drop]) : ''}${piece ? prize(ITEMS[piece]) + `<p class="sm dim">${left ? `${left > 1 ? `Faltam ${left} itens` : 'Falta 1 item'} ${bossName(s) ? 'desta região' : 'deste monstro'}.` : `Você já tem todos os itens ${bossName(s) ? 'desta região' : 'deste monstro'}.`}</p>` : ''}`;
     if (firstWin && s.chief) body += PATHS[s.r].some(i => !stageWon(h, i)) ? '<p>Chefe vencido. Os outros monstros do caminho continuam esperando por você.</p>' : PATHS[s.r + 1]?.length ? `<p>Chefe vencido. ${gateOk(D, s.r + 1) ? `O caminho para ${REGIONS[s.r + 1].n} está livre.` : `Agora só o treino abre ${REGIONS[s.r + 1].n}.`}</p>` : '<p>Você venceu o chefe final e todas as regiões.</p>';
     const P = PATHS[s.r], nx = P[P.indexOf(b.stage) + 1];
     if (firstWin && !TEST_OPEN && nx !== undefined && !stageWon(h, nx)) body += `<div class="row"><canvas data-foe="${nx}" class="spr foe1"></canvas><p class="grow"><b>${STAGES[nx].n}</b> apareceu no mapa.</p></div>`;
@@ -714,6 +720,7 @@ const ACT = {
       <div><div class="row sp sm"><span>Sua chance de vencer</span><span>${chanceWord(p)}, ${Math.round(p * 100)}%</span></div><div class="bar"><i style="width:${p * 100}%;background:${p > .4 ? 'var(--gain)' : 'var(--hot)'}"></i></div></div>
       ${p < .4 ? '<p class="sm dim">Treine para subir status, aprenda habilidades ou troque classe e equipamento.</p>' : ''}
       ${D.states.length ? `<p class="sm">Estados ajudando: ${D.states.map(s => STATES[s.k].n).join(', ')}.</p>` : ''}
+      ${!stageWon(h, i) && trophyOf(i) ? `<p><b>Conquista: ${trophyOf(i).n}</b><br><span class="sm pos">+${trophyOf(i).v} em todos os status na primeira vitória</span></p>` : ''}
       ${!stageWon(h, i) ? `<div class="item">${itemPic(it)}<div><b>${it.n}</b><div class="sm">${itemText(it)}</div>${reqText(it)}</div><span class="sm dim">Prêmio</span></div>` : `<p class="sm">Já vencido. Lutar de novo rende ${Math.round(s.gold * .4)} de ouro.</p>`}
       ${stageSets(s.loot ?? i).map(c => { const P = setPieces(c); return `<div><p class="sm">Set ${CLASSES[c].n}: ${P.filter(x => D.owned.includes(x)).length} de 5. Cada vitória dá um item que falta.</p><div class="setrow5">${P.map(x => `<span class="${D.owned.includes(x) ? 'on' : ''}" title="${ITEMS[x].n}">${itemPic(ITEMS[x])}</span>`).join('')}</div></div>`; }).join('')}
       ${(g => g.length ? `<div><p class="sm">Também pode dar:</p>${g.map(x => `<div class="item">${itemPic(ITEMS[x])}<div><b>${ITEMS[x].n}</b><div class="sm">${itemText(ITEMS[x])}</div></div>${D.owned.includes(x) ? '<span class="sm dim">Já é seu</span>' : ''}</div>`).join('')}</div>` : '')(bossName(s) ? [] : stageLoot(i).filter(x => !ITEMS[x].set))}

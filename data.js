@@ -403,6 +403,8 @@ const STAGES = [
   { r: 3, n: 'Fordo Mutante', loot: 9, hp: 17000, atk: 325, gold: 340, drop: 'colar-fordo-mutante' },
   { r: 3, n: 'Rato Mutante', loot: 9, hp: 18500, atk: 335, gold: 370, drop: 'anel-rato-mutante' },
 ];
+// Conquistas de chefe: vencer uma vez soma v em todos os status, para sempre. As conquistas se acumulam
+const TROPHIES = [{ stage: 19, n: 'Shape: Frango', v: 5 }, { stage: 13, n: 'Rato de Academia', v: 10 }, { stage: 14, n: 'Giga', v: 15 }];
 // Caminho de cada região. O último é o chefe, que abre a próxima região
 const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], [30, 31, 32, 23, 24, 25], [26, 27, 28, 29]];
 

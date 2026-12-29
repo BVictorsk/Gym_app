@@ -163,7 +163,10 @@ function derive(workouts, hero, today = iso(new Date())) {
     const a = PAT[exInfo(id, hero).branch].a;
     d.attrs[a] += (h.level >= 2 ? 1 : 0) + (h.level >= 4 ? 1 : 0);
   }
-  // own = treino e maestria. O nível dos músculos (reach) libera equipamento, que soma status. Depois o peso tira Agilidade
+  // Conquistas de chefe somam em todos os status
+  d.tro = trophyBonus(hero);
+  for (const a in ATTRS) d.attrs[a] += d.tro;
+  // own = treino, maestria e conquistas. O nível dos músculos (reach) libera equipamento, que soma status. Depois o peso tira Agilidade
   d.own = { ...d.attrs };
   const all = gearOf(hero.gear, d.owned); d.gear = {};
   for (const s in all) if (canWear(ITEMS[all[s]], d.reach)) { d.gear[s] = all[s]; const st = ITEMS[all[s]].st || {}; for (const a in st) d.attrs[a] += st[a]; }
@@ -299,6 +302,8 @@ const gateOk = (d, r) => { const g = REGIONS[r].gate; return TEST_OPEN || !g || 
 // Progresso salvo: hero.cleared conta os primeiros de STAGES (só os 12 comuns), hero.chiefs guarda 12 a 14 e hero.won, os demais
 const OLD_CHIEF = i => i >= 12 && i <= 14;
 const stageWon = (h, i) => OLD_CHIEF(i) ? (h.chiefs || []).includes(i) : i < h.cleared || (h.won || []).includes(i);
+const trophyOf = i => TROPHIES.find(t => t.stage === i);
+const trophyBonus = h => TROPHIES.reduce((n, t) => n + (stageWon(h, t.stage) ? t.v : 0), 0);
 function winStage(h, i) {
   if (OLD_CHIEF(i)) { h.chiefs = [...new Set([...h.chiefs || [], i])]; return; }
   h.won = [...new Set([...h.won || [], i])];
