@@ -7,7 +7,8 @@ const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new D
 const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return iso(d); };
 const weekOf = s => addDays(s, -((parseDay(s).getDay() + 6) % 7)); // segunda-feira
 
-const newHero = () => ({ name: '', goal: 3, cls: '', nodes: [], gear: {}, owned: [], gold: 0, cleared: 0, chiefs: [], won: [], miss: [], skills: [], bar: [], custom: [], plans: [], rests: {}, ref: '', bw: 0, up: {}, u: 0 });
+const FIRST_DAY = '2000-01-01'; // treinos mais antigos que isso são erro de data
+const newHero = () => ({ name: '', goal: 3, cls: '', nodes: [], gear: {}, owned: [], gold: 0, cleared: 0, chiefs: [], won: [], miss: [], skills: [], bar: [], custom: [], plans: [], rests: {}, ref: '', bw: 0, up: {}, bk: 0, bkz: 0, som: true, tela: true, u: 0 });
 
 function exInfo(id, hero) {
   if (EXERCISES[id]) return EXERCISES[id];
@@ -247,6 +248,17 @@ function weekStats(d, workouts, hero, from, to) {
 function missionsOf(d, workouts, hero, today = iso(new Date())) {
   const now = weekOf(today), got = hero.miss || [];
   return [addDays(now, -7), now].flatMap(mon => { const w = weekStats(d, workouts, hero, mon, addDays(mon, 6)); return Object.entries(MISSIONS).map(([k, M]) => { const goal = M.goal(d.goal), v = Math.min(goal, M.now(w)), id = `${mon}:${k}`; return { id, k, goal, v, old: mon !== now, done: v >= goal, got: got.includes(id) }; }); }).filter(m => !m.old || m.done && !m.got);
+}
+
+// Número que parece erro de digitação, comparado com o maior já feito no exercício. sure = valores que a pessoa já confirmou neste treino
+// Devolve o campo, o maior já feito e, se um zero ou uma vírgula resolve, o valor provável
+function oddSet(id, s, workouts, hero, sure = [], skip = '') {
+  const k = exInfo(id, hero).kind, S = [...workouts.filter(w => w.id !== skip).flatMap(w => w.items.filter(i => i.ex === id).flatMap(i => i.sets)), ...sure], top = f => S.reduce((n, x) => Math.max(n, x[f] || 0), 0);
+  const ta = top('a'), tb = top('b'), out = (f, t) => { const v = +(s[f] / 10).toFixed(2); return { f, v: s[f], top: t, fix: t && v >= t * .5 && v <= t * 1.2 ? v : 0 }; };
+  if ((k === 'load' || k === 'reps') && s.a > (ta ? Math.max(ta * 1.5, ta + 20) : k === 'load' ? 300 : 60)) return out('a', ta);
+  if (k === 'run' && s.a > ta && (s.a > 60 || s.a / (s.b / 60) > 25)) return out('a', ta);
+  if (s.b > tb && s.b > { load: tb && tb * 3 < 100 ? Math.max(50, tb * 3) : 100, reps: tb && tb * 3 < 150 ? Math.max(60, tb * 3) : 150, sec: 1200, min: 300, run: 600 }[k]) return out('b', tb);
+  return null;
 }
 
 // Hora de subir a carga: 2 treinos seguidos completos com o mesmo peso, ou 2 repetições a mais na última série.
