@@ -391,7 +391,7 @@ const STAGES = [
   { r: 1, n: 'Fordo', loot: 7, hp: 3250, atk: 85, gold: 240, drop: 'anel-ogro' },
   { r: 1, n: 'Escorpião', loot: 4, hp: 1350, atk: 55, gold: 85, drop: 'anel-escorpiao' },
   { r: 1, n: 'Rato Treinado', sub: 1, hp: 4000, atk: 100, gold: 270, drop: 'colar-rato-treinado' },
-  { r: 3, n: 'Mutante Carmesim', loot: 10, hp: 20000, atk: 350, gold: 400, drop: 'anel-carmesim' },
+  { r: 3, n: 'Mutante Esmeralda', loot: 10, hp: 20000, atk: 350, gold: 400, drop: 'anel-carmesim' },
   { r: 3, n: 'Colosso Tóxico', sub: 1, loot: 11, hp: 30000, atk: 400, gold: 900, drop: 'colar-ampola' },
   { r: 3, n: 'Mentzer', chief: 1, loot: 11, hp: 45000, atk: 450, gold: 1500, drop: 'anel-mentzer' },
   // tag = título próprio no lugar de Subchefe ou Chefe. def segura parte do dano, na mesma conta da armadura do herói; dodge = % de chance de esquivar de cada golpe
@@ -474,7 +474,7 @@ const ITEMS = Object.fromEntries([
   ['anel-ogro', 'Anel do Fordo', 'anel', '#d8b898', { hp: 2 }, { stage: 20 }],
   ['colar-rato-treinado', 'Medalhão do rato treinado', 'amuleto', '#e0b040', { forca: 2 }, { stage: 22 }],
   ['colar-rato', 'Presa do Lorde Rato', 'amuleto', '#b8b4d0', { forca: 1, hp: 2 }, { stage: 13 }],
-  ['anel-carmesim', 'Anel carmesim', 'anel', '#d83a34', { forca: 2, agilidade: 2 }, { stage: 23 }],
+  ['anel-carmesim', 'Anel esmeralda', 'anel', '#2fb85a', { forca: 2, agilidade: 2 }, { stage: 23 }],
   ['colar-ampola', 'Ampola mutante', 'amuleto', '#8fe03c', { forca: 3, hp: 2 }, { stage: 24 }],
   ['anel-mentzer', 'Anel do Mentzer', 'anel', '#ffc94d', { forca: 3, hp: 3 }, { stage: 25 }],
   ['anel-sergius', 'Anel da lança de luz', 'anel', '#ffe08a', { forca: 3, agilidade: 3 }, { stage: 26 }],
