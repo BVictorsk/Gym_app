@@ -399,9 +399,12 @@ const STAGES = [
   { r: 4, n: 'Engelbrecht', sub: 1, tag: '2ª lenda', loot: 11, hp: 70000, atk: 485, def: 10, dodge: 12, gold: 2200, drop: 'colar-engelbrecht' },
   { r: 4, n: 'Ronnie', sub: 1, tag: '3ª lenda', loot: 10, hp: 85000, atk: 550, def: 20, dodge: 5, gold: 2800, drop: 'anel-ronnie' },
   { r: 4, n: 'A.R.N.O.L.D', chief: 1, tag: '4ª lenda', loot: 11, hp: 100000, atk: 650, def: 20, dodge: 8, gold: 4000, drop: 'colar-arnold' },
+  { r: 3, n: 'Frango Mutante', loot: 8, hp: 16000, atk: 310, gold: 320, drop: 'anel-frango-mutante' },
+  { r: 3, n: 'Fordo Mutante', loot: 9, hp: 17000, atk: 325, gold: 340, drop: 'colar-fordo-mutante' },
+  { r: 3, n: 'Rato Mutante', loot: 9, hp: 18500, atk: 335, gold: 370, drop: 'anel-rato-mutante' },
 ];
 // Caminho de cada região. O último é o chefe, que abre a próxima região
-const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], [23, 24, 25], [26, 27, 28, 29]];
+const PATHS = [[15, 0, 1, 2, 17, 16, 3, 18, 12, 19], [4, 21, 5, 6, 7, 20, 22, 13], [8, 9, 10, 11, 14], [30, 31, 32, 23, 24, 25], [26, 27, 28, 29]];
 
 const SLOTS = { cabeca: 'Cabeça', armadura: 'Peito', bracos: 'Braços', pernas: 'Pernas', arma: 'Arma', escudo: 'Escudo', cinturao: 'Cinturão', amuleto: 'Colar', anel1: 'Anel 1', anel2: 'Anel 2', anel3: 'Anel 3' };
 // Melhoria com ouro. UP_FAIL[n] = chance de falha, em %, ao tentar passar de +n para +n+1. Falhar gasta o ouro e mantém o nível.
@@ -474,6 +477,9 @@ const ITEMS = Object.fromEntries([
   ['anel-ogro', 'Anel do Fordo', 'anel', '#d8b898', { hp: 2 }, { stage: 20 }],
   ['colar-rato-treinado', 'Medalhão do rato treinado', 'amuleto', '#e0b040', { forca: 2 }, { stage: 22 }],
   ['colar-rato', 'Presa do Lorde Rato', 'amuleto', '#b8b4d0', { forca: 1, hp: 2 }, { stage: 13 }],
+  ['anel-frango-mutante', 'Anel da garra mutante', 'anel', '#e0b050', { agilidade: 2, energia: 1 }, { stage: 30 }],
+  ['colar-fordo-mutante', 'Fivela do Fordo Mutante', 'amuleto', '#d0a050', { hp: 3, forca: 1 }, { stage: 31 }],
+  ['anel-rato-mutante', 'Anel do soro verde', 'anel', '#a8f03c', { energia: 3, agilidade: 1 }, { stage: 32 }],
   ['anel-carmesim', 'Anel esmeralda', 'anel', '#2fb85a', { forca: 2, agilidade: 2 }, { stage: 23 }],
   ['colar-ampola', 'Ampola mutante', 'amuleto', '#8fe03c', { forca: 3, hp: 2 }, { stage: 24 }],
   ['anel-mentzer', 'Anel do Mentzer', 'anel', '#ffc94d', { forca: 3, hp: 3 }, { stage: 25 }],
